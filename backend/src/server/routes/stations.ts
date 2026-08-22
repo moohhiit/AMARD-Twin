@@ -15,7 +15,7 @@ router.get("/", async (_req, res, next) => {
 router.get("/:id", async (req, res, next) => {
   try {
     const station = await stationService.getStation(req.params.id);
-    if (!station) return res.status(404).json({ error: "Station not found", code: "STATION_NOT_FOUND" });
+    if (!station) return res.status(404).json({ success: false, error: "We couldn't find that station. Check the ID and try again.", code: "STATION_NOT_FOUND" });
     res.json(station);
   } catch (err) {
     next(err);

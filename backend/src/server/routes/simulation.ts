@@ -37,7 +37,7 @@ router.post("/reset", async (_req, res) => {
 router.patch("/speed", (req, res) => {
   const speed = parseFloat(req.body.speed);
   if (isNaN(speed) || speed < 0.1 || speed > 50) {
-    return res.status(400).json({ error: "speed must be between 0.1 and 50" });
+    return res.status(400).json({ success: false, error: "Choose a speed between 0.1 and 50." });
   }
   simulator.setSpeed(speed);
   res.json({ status: "ok", simulation_speed: speed });
@@ -53,7 +53,7 @@ router.patch("/speed", (req, res) => {
 router.patch("/timeframe", (req, res) => {
   const { start_time } = req.body;
   if (!start_time || !/^\d{2}:\d{2}$/.test(start_time)) {
-    return res.status(400).json({ error: "start_time must be HH:MM (e.g. '06:00' or '22:30')" });
+    return res.status(400).json({ success: false, error: "Enter a start time in HH:MM format, such as 06:00." });
   }
   simulator.setTimeframe(start_time);
   res.json({ status: "ok", start_time, message: `Simulation clock set to ${start_time}` });

@@ -11,27 +11,35 @@ export async function deleteTrain(trainId: string) {
   return TrainModel.deleteOne({ train_id: trainId });
 }
 
-export async function getAllTrains() {
-  const trains = await TrainModel.find().lean();
+export async function getAllTrains(limit = 50, offset = 0) {
+  const [trains, total] = await Promise.all([
+    TrainModel.find().sort({ train_id: 1 }).skip(offset).limit(limit).lean(),
+    TrainModel.countDocuments(),
+  ]);
   const simTrains = simulator.getTrains();
-  return trains.map((t) => {
-    const sim = simTrains.get(t.train_id);
-    return {
-      train_id: t.train_id,
-      name: t.name,
-      status: sim?.status || t.status,
-      current_speed_kmh: sim?.current_speed_kmh || t.current_speed_kmh,
-      delay_minutes: sim?.delay_minutes ?? t.delay_minutes,
-      position: sim?.position || t.position,
-      assigned_platform: sim?.assigned_platform ?? t.assigned_platform,
-      current_station: sim?.current_station ?? t.current_station,
-      reroute_count: t.reroute_count,
-      route: sim?.route || t.route,
-      color: t.color,
-      type: t.type,
-      max_speed_kmh: t.max_speed_kmh,
-    };
-  });
+  return {
+    trains: trains.map((t) => {
+      const sim = simTrains.get(t.train_id);
+      return {
+        train_id: t.train_id,
+        name: t.name,
+        status: sim?.status || t.status,
+        current_speed_kmh: sim?.current_speed_kmh || t.current_speed_kmh,
+        delay_minutes: sim?.delay_minutes ?? t.delay_minutes,
+        position: sim?.position || t.position,
+        assigned_platform: sim?.assigned_platform ?? t.assigned_platform,
+        current_station: sim?.current_station ?? t.current_station,
+        reroute_count: t.reroute_count,
+        route: sim?.route || t.route,
+        color: t.color,
+        type: t.type,
+        max_speed_kmh: t.max_speed_kmh,
+      };
+    }),
+    total,
+    limit,
+    offset,
+  };
 }
 
 export async function getTrainById(trainId: string) {

@@ -143,7 +143,7 @@ router.post("/weather", async (req, res, next) => {
   try {
     const { segment_id, weather } = req.body;
     if (!segment_id || !weather) {
-      return res.status(400).json({ error: "segment_id and weather required" });
+      return res.status(400).json({ success: false, error: "Choose a track and a weather condition." });
     }
     weatherEngine.setWeather(segment_id, weather);
     res.json({ ok: true, segment_id, weather });
@@ -157,7 +157,7 @@ router.post("/signal", async (req, res, next) => {
   try {
     const { segment_id, state, reason } = req.body;
     if (!segment_id || !state) {
-      return res.status(400).json({ error: "segment_id and state required" });
+      return res.status(400).json({ success: false, error: "Choose a track and a signal state." });
     }
     signalSystem.forceSignal(segment_id, state, reason || "Admin override");
     res.json({ ok: true, segment_id, state });

@@ -3,6 +3,8 @@ import { createServer } from "http";
 import { Server as SocketIOServer } from "socket.io";
 import cors from "cors";
 import compression from "compression";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import "dotenv/config";
 
 import { initNeo4j, closeNeo4j } from "./config/neo4j";
@@ -28,9 +30,19 @@ const io = new SocketIOServer(httpServer, {
   cors: { origin: process.env.CORS_ORIGIN || "*" },
 });
 
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, error: "Too many requests. Please try again in a minute." },
+});
+
+app.use(helmet());
 app.use(cors());
 app.use(compression());
 app.use(express.json());
+app.use("/api", apiLimiter);
 
 // API routes
 app.use("/api/v1/trains", trainRoutes);
