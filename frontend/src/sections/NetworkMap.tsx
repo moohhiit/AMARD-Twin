@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect, useMemo, memo } from "react";
 import { ZoomIn, ZoomOut, Crosshair } from "lucide-react";
-import type { TrainState, TrackDef } from "../App";
+import type { PredictedConflict, TrainState, TrackDef } from "../App";
 
 interface StationDef {
   name: string;
@@ -18,6 +18,7 @@ interface NetworkMapProps {
   layerMode?: string;
   showTrackLabels: boolean;
   showTrainNames: boolean;
+  predictedConflicts: PredictedConflict[];
 }
 
 // Group A/B pairs so we can draw offset parallel lines (up line / down line)
@@ -63,7 +64,9 @@ function getPos(stations: Record<string, StationDef>, id: string) {
 
 // ── TRACK COLOR LOGIC ─────────────────────────────────────────────────────────
 // Priority: BLOCKED > CONGESTED > STORM > FOG > RAIN > OPEN
-function getTrackColor(t: TrackDef): string {
+function getTrackColor(t: TrackDef, predictedRisk?: string): string {
+  if (predictedRisk === "HIGH")   return "#DC2626";
+  if (predictedRisk === "MEDIUM") return "#D97706";
   if (t.status === "BLOCKED")   return "#DC2626";
   if (t.status === "CONGESTED") return "#D97706";
   if (t.weather === "STORM")    return "#7C3AED";   // purple
@@ -72,7 +75,9 @@ function getTrackColor(t: TrackDef): string {
   return "#CBD2DE";
 }
 
-function getTrackGlow(t: TrackDef): string | undefined {
+function getTrackGlow(t: TrackDef, predictedRisk?: string): string | undefined {
+  if (predictedRisk === "HIGH")   return "url(#glowRed)";
+  if (predictedRisk === "MEDIUM") return "url(#glowAmber)";
   if (t.status === "BLOCKED")   return "url(#glowRed)";
   if (t.status === "CONGESTED") return "url(#glowAmber)";
   if (t.weather === "STORM")    return "url(#glowPurple)";
@@ -81,7 +86,8 @@ function getTrackGlow(t: TrackDef): string | undefined {
   return undefined;
 }
 
-function getTrackWidth(t: TrackDef): number {
+function getTrackWidth(t: TrackDef, predictedRisk?: string): number {
+  if (predictedRisk === "HIGH" || predictedRisk === "MEDIUM") return 2.8;
   if (t.status === "BLOCKED" || t.status === "CONGESTED") return 2.8;
   if (t.weather === "STORM") return 2.5;
   if (t.weather === "RAIN" || t.weather === "FOG") return 2.2;
@@ -120,11 +126,13 @@ interface RailwaySegmentsProps {
   showTrackLabels: boolean;
   selectedRouteColor?: string;
   selectedRoute?: string[];
+  predictedConflicts: PredictedConflict[];
 }
 const RailwaySegments = memo(function RailwaySegments({
-  stations, tracks, showTrackLabels, selectedRouteColor, selectedRoute,
+  stations, tracks, showTrackLabels, selectedRouteColor, selectedRoute, predictedConflicts,
 }: RailwaySegmentsProps) {
   const trackPairs = groupTrackPairs(tracks);
+  const predictedRiskBySegment = new Map(predictedConflicts.map(conflict => [conflict.segment_id, conflict.risk_level]));
 
   return (
     <>
@@ -149,8 +157,9 @@ const RailwaySegments = memo(function RailwaySegments({
         const badge = weatherBadge(worseTrack?.weather ?? "");
 
         const renderRail = (track: TrackDef, ox: number, oy: number, baseOpacity: number) => {
-          const color = isOnSelectedRoute ? (selectedRouteColor ?? getTrackColor(track)) : getTrackColor(track);
-          const width = isOnSelectedRoute ? 3.5 : getTrackWidth(track);
+          const predictedRisk = predictedRiskBySegment.get(track.segment_id);
+          const color = predictedRisk ? getTrackColor(track, predictedRisk) : isOnSelectedRoute ? (selectedRouteColor ?? getTrackColor(track)) : getTrackColor(track);
+          const width = predictedRisk ? getTrackWidth(track, predictedRisk) : isOnSelectedRoute ? 3.5 : getTrackWidth(track);
           const opacity = isOnSelectedRoute ? 0.55 : baseOpacity;
           const x1 = f.x + ox, y1 = f.y + oy, x2 = t.x + ox, y2 = t.y + oy;
           const ticks = railTicks(x1, y1, x2, y2);
@@ -166,7 +175,7 @@ const RailwaySegments = memo(function RailwaySegments({
               {/* rail */}
               <line x1={x1} y1={y1} x2={x2} y2={y2}
                 stroke={color} strokeWidth={width} strokeOpacity={opacity}
-                filter={!isOnSelectedRoute ? getTrackGlow(track) : undefined}
+                filter={predictedRisk ? getTrackGlow(track, predictedRisk) : !isOnSelectedRoute ? getTrackGlow(track) : undefined}
                 strokeLinecap="round" />
             </g>
           );
@@ -214,7 +223,7 @@ const RailwaySegments = memo(function RailwaySegments({
 
 export default function NetworkMap({
   stations, tracks, trains, selectedTrain, onSelectTrain,
-  showTrackLabels, showTrainNames,
+  showTrackLabels, showTrainNames, predictedConflicts,
 }: NetworkMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef({ x: 80, y: 50, zoom: 0.9 });
@@ -325,6 +334,7 @@ export default function NetworkMap({
           showTrackLabels={showTrackLabels}
           selectedRouteColor={selectedTrainData?.color}
           selectedRoute={selectedTrainData?.route}
+          predictedConflicts={predictedConflicts}
         />
 
         {/* ── STATIONS (platforms) & JUNCTIONS ── */}

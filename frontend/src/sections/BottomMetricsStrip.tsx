@@ -1,6 +1,6 @@
 import { Activity, Sparkles, AlertTriangle, Info, XCircle, X, History, ChevronRight } from "lucide-react";
 import { useRef, useEffect, useState } from "react";
-import type { AgentDecision, AlertEvent, TrainState } from "../App";
+import type { AgentDecision, AlertEvent, PredictedConflict, TrainState } from "../App";
 import StationTimeline from "./StationTimeline";
 
 interface BottomMetricsStripProps {
@@ -8,16 +8,17 @@ interface BottomMetricsStripProps {
   agentDecisions:   AgentDecision[];
   alerts:           AlertEvent[];
   onClearAlerts:    () => void;
+  predictedConflicts: PredictedConflict[];
   // NEW
   selectedTrain?:   TrainState | null;
   stationNames?:    Record<string, string>;
   simTime?:         string;
 }
 
-type Tab = "telemetry" | "agents" | "alerts" | "timeline";
+type Tab = "telemetry" | "agents" | "alerts" | "predicted" | "timeline";
 
 export default function BottomMetricsStrip({
-  telemetry, agentDecisions, alerts, onClearAlerts,
+  telemetry, agentDecisions, alerts, onClearAlerts, predictedConflicts,
   selectedTrain, stationNames = {}, simTime = "00:00",
 }: BottomMetricsStripProps) {
   const [activeTab, setActiveTab] = useState<Tab>("telemetry");
@@ -49,6 +50,7 @@ export default function BottomMetricsStrip({
     { id: "telemetry", label: "Live Telemetry" },
     { id: "agents",    label: "AI Agents",  badge: agentDecisions.length > 0 ? agentDecisions.length : undefined },
     { id: "alerts",    label: "Alerts",     badge: criticalCount || warnCount || undefined, color: criticalCount > 0 ? "#DC2626" : "#D97706" },
+    { id: "predicted", label: "Predicted",  badge: predictedConflicts.length || undefined, color: predictedConflicts.some(c => c.risk_level === "HIGH") ? "#DC2626" : "#D97706" },
     { id: "timeline",  label: "Timeline",   badge: selectedTrain ? 1 : undefined, color: selectedTrain?.color },
   ];
 
@@ -71,6 +73,7 @@ export default function BottomMetricsStrip({
             {tab.id === "telemetry" && <Activity className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#059669" : "#6B7280" }} />}
             {tab.id === "agents"    && <Sparkles  className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#DB2777" : "#6B7280" }} />}
             {tab.id === "alerts"    && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#D97706" : "#6B7280" }} />}
+            {tab.id === "predicted" && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (tab.color ?? "#D97706") : "#6B7280" }} />}
             {tab.id === "timeline"  && <History   className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (selectedTrain?.color ?? "#7C3AED") : "#6B7280" }} />}
             {tab.label}
             {tab.badge !== undefined && (
@@ -169,6 +172,31 @@ export default function BottomMetricsStrip({
                 <div style={{ color: "#6B7280", fontSize: 9 }}>{alert.detail}</div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* ── PREDICTED CONFLICTS ── */}
+        {activeTab === "predicted" && (
+          <div className="h-full overflow-y-auto px-4 py-2 space-y-2">
+            {predictedConflicts.length === 0 && (
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>No predicted conflicts...</span>
+            )}
+            {predictedConflicts.slice(-15).reverse().map((conflict, i) => {
+              const color = conflict.risk_level === "HIGH" ? "#DC2626" : "#D97706";
+              return (
+                <div key={`${conflict.segment_id}-${i}`} className="pl-3 py-1.5" style={{ borderLeft: `2px solid ${color}` }}>
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span style={{ color }}><AlertTriangle className="w-3 h-3" /></span>
+                    <span style={{ color, fontSize: 9, fontWeight: 700, textTransform: "uppercase", fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.5px" }}>
+                      {conflict.risk_level}
+                    </span>
+                    <span style={{ color: "#9CA3AF", fontSize: 9 }}>ETA {conflict.eta_minutes}m</span>
+                  </div>
+                  <div style={{ color: "#0F172A", fontSize: 10, fontWeight: 500 }}>Conflict predicted on {conflict.segment_id}</div>
+                  <div style={{ color: "#6B7280", fontSize: 9 }}>Trains: {conflict.train_ids.join(", ")}</div>
+                </div>
+              );
+            })}
           </div>
         )}
 
