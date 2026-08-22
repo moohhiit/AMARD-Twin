@@ -233,6 +233,13 @@ export interface AlertEvent {
   timestamp: number;
 }
 
+export interface PredictedConflict {
+  segment_id:  string;
+  train_ids:   string[];
+  eta_minutes: number;
+  risk_level:  "MEDIUM" | "HIGH";
+}
+
 export default function App() {
   // ── SERVER WAKEUP STATE ──────────────────────────────────────────────────
   const [wakeupStage, setWakeupStage] = useState<WakeupStage>("connecting");
@@ -282,11 +289,12 @@ export default function App() {
   const [showSchedulePanel, setShowSchedulePanel]   = useState(true);
   const [simSpeed, setSimSpeed]     = useState(1);
   const [isPaused, setIsPaused]     = useState(false);
-  const [simTime, setSimTime]       = useState("06:00");
-  const [simStartTime, setSimStartTime] = useState("06:00");
+  const [simTime, setSimTime]       = useState("00:00");
+  const [simStartTime, setSimStartTime] = useState("00:00");
   const [telemetry, setTelemetry]   = useState<string[]>([]);
   const [agentDecisions, setAgentDecisions] = useState<AgentDecision[]>([]);
   const [alerts, setAlerts]         = useState<AlertEvent[]>([]);
+  const [predictedConflicts, setPredictedConflicts] = useState<PredictedConflict[]>([]);
   const [activeTrains, setActiveTrains]     = useState(0);
   const [congestedTracks, setCongestedTracks] = useState(0);
   const [avgDelay, setAvgDelay]     = useState(0);
@@ -527,6 +535,19 @@ export default function App() {
     return () => { if (dashboardTimer.current) clearInterval(dashboardTimer.current); };
   }, []);
 
+  // ── CONFLICT PREDICTIONS (every 10 s) ───────────────────────────────────
+  useEffect(() => {
+    const fetchPredictedConflicts = () => {
+      fetch("/api/v1/predictions/conflicts")
+        .then(r => r.json())
+        .then(data => setPredictedConflicts(Array.isArray(data) ? data : data.conflicts ?? []))
+        .catch(() => {});
+    };
+    fetchPredictedConflicts();
+    const predictionTimer = setInterval(fetchPredictedConflicts, 10000);
+    return () => clearInterval(predictionTimer);
+  }, []);
+
   const addAlert = useCallback((severity: "CRITICAL" | "WARNING" | "INFO", message: string, detail: string) => {
     setAlerts(prev => [...prev.slice(-49), { id: `${Date.now()}-${Math.random()}`, severity, message, detail, timestamp: Date.now() }]);
   }, []);
@@ -613,6 +634,7 @@ export default function App() {
               layerMode={layerMode}
               showTrackLabels={showTrackLabels}
               showTrainNames={showTrainNames}
+              predictedConflicts={predictedConflicts}
             />
           </div>
           <BottomMetricsStrip
@@ -620,6 +642,7 @@ export default function App() {
             agentDecisions={agentDecisions}
             alerts={alerts}
             onClearAlerts={() => setAlerts([])}
+            predictedConflicts={predictedConflicts}
             selectedTrain={selectedTrain ? trains[selectedTrain] : null}
             stationNames={Object.fromEntries(Object.entries(STATIONS).map(([k, v]) => [k, v.name]))}
             simTime={simTime}

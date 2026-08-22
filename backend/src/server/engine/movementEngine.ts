@@ -4,6 +4,7 @@ import { weatherEngine } from "./weatherEngine";
 import { signalSystem } from "./signalSystem";
 import { collisionSystem } from "./collisionSystem";
 import { getSegmentId, getStationCoords } from "../constants/networkConstants";
+import { minutesUntilScheduledArrival } from "./scheduleManager";
 import type { Position, TrainStatus } from "../types";
 
 export interface EngineTrain {
@@ -26,6 +27,8 @@ export interface EngineTrain {
   dwell_started_at?: number;
   dwell_seconds?: number;
   platform_retry_at?: number;
+  arrived_node?: string;
+  initial_departure_hold?: boolean;
 }
 
 export interface EngineUpdate {
@@ -43,6 +46,7 @@ export interface EngineUpdate {
   signal: string;
   weather: string;
   braking_distance_km: number;
+  arrived_node?: string;
 }
 
 // ─── PHYSICS CONSTANTS ───────────────────────────────────────────────────────
@@ -65,7 +69,7 @@ function maxSpeedForDistance(distanceKm: number, decelKmhs = DECEL_KMHS): number
 }
 
 export class MovementEngine {
-  updatePositions(trains: EngineTrain[], deltaSeconds: number): EngineUpdate[] {
+  updatePositions(trains: EngineTrain[], deltaSeconds: number, simulationSpeed: number): EngineUpdate[] {
     const updates: EngineUpdate[] = [];
 
     // Run collision check across all trains first
@@ -128,6 +132,15 @@ export class MovementEngine {
         maxAllowed = Math.min(maxAllowed, Math.max(0, safeSpeed));
       }
 
+      // Pace the train to its published arrival time. A late train is never
+      // artificially sped up beyond track limits, but an early train slows
+      // enough to avoid reaching its next scheduled stop ahead of time.
+      const minutesUntilArrival = minutesUntilScheduledArrival(train.train_id, toNode, simulationSpeed);
+      if (minutesUntilArrival > 0) {
+        const timetableSpeed = (distanceRemaining / minutesUntilArrival) * 60;
+        maxAllowed = Math.min(maxAllowed, timetableSpeed);
+      }
+
       train.target_speed_kmh = Math.round(maxAllowed);
       train.braking_distance_km = stoppingDist;  // exposed so dashboard can show it
 
@@ -168,19 +181,13 @@ export class MovementEngine {
         ? (distanceMoved / segment.distance_km) * 100 : 0;
       let newProgress = train.position.progress_percent + progressDelta;
 
-      // Delay accumulation (weather + speed below limit)
-      const effectiveCap = segment.max_speed_kmh * weather.speed_multiplier;
-      if (train.current_speed_kmh < effectiveCap * 0.8) {
-        const fraction = 1 - (train.current_speed_kmh / effectiveCap);
-        train.delay_minutes += (deltaSeconds / 60) * fraction;
-        // Extra delay from weather probability
-        if (Math.random() < weather.delay_probability * (deltaSeconds / 60)) {
-          train.delay_minutes += 0.5;
-        }
-      }
+      // Delay is calculated against the published timetable when a train reaches
+      // a station.  Charging it every physics tick made normal acceleration,
+      // braking, and temporary signals inflate every train's delay indefinitely.
 
       // ── 5. Segment completion ─────────────────────────────────────────────
       if (newProgress >= 100) {
+        const arrivedNode = toNode;
         newProgress = 0;
         trackManager.removeTrainFromSegment(train.train_id, segmentId);
         train.current_segment_index++;
@@ -194,6 +201,7 @@ export class MovementEngine {
           const dest = getStationCoords(train.route[train.route.length - 1]);
           train.position.lat = dest.lat;
           train.position.lng = dest.lng;
+          train.arrived_node = toNode;
           updates.push(this.createUpdate(train));
           continue;
         }
@@ -209,6 +217,7 @@ export class MovementEngine {
         const fc = getStationCoords(nFrom);
         train.position.lat = fc.lat;
         train.position.lng = fc.lng;
+        train.arrived_node = arrivedNode;
       } else {
         train.position.progress_percent = newProgress;
         const fc = getStationCoords(train.position.from_node);
@@ -234,6 +243,8 @@ export class MovementEngine {
     const progRem = 1 - train.position.progress_percent / 100;
     const distToNext = segment ? segment.distance_km * progRem : 0;
 
+    const arrivedNode = train.arrived_node;
+    train.arrived_node = undefined;
     return {
       train_id: train.train_id,
       position: { ...train.position },
@@ -249,6 +260,7 @@ export class MovementEngine {
       signal,
       weather: weather.type,
       braking_distance_km: train.braking_distance_km,
+      arrived_node: arrivedNode,
     };
   }
 }
