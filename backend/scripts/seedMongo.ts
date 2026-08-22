@@ -507,6 +507,14 @@ const trains = [
   })(),
 ];
 
+// Most trains receive routine wear; these two make maintenance alerts visible
+// immediately in demo environments.
+const DEMO_WEAR_LEVELS: Record<string, number> = { "113": 85, "117": 92 };
+const seededTrains = trains.map((train) => ({
+  ...train,
+  wear_level: DEMO_WEAR_LEVELS[train.train_id] ?? Math.floor(Math.random() * 36) + 5,
+}));
+
 // ─── PLATFORM CONFIGS ────────────────────────────────────────────────────────
 const platformConfigs: Record<string, { platforms: number; lengths: number[] }> = {
   DEL: { platforms: 6, lengths: [500, 480, 450, 420, 380, 320] },
@@ -533,11 +541,11 @@ async function seedMongo(): Promise<void> {
     await TrainEventModel.deleteMany({});
     logger.info("Cleared existing MongoDB data");
 
-    await TrainModel.insertMany(trains as any[]);
-    logger.info(`Inserted ${trains.length} trains`);
+    await TrainModel.insertMany(seededTrains as any[]);
+    logger.info(`Inserted ${seededTrains.length} trains`);
 
     // Log schedule summary
-    for (const t of trains) {
+    for (const t of seededTrains) {
       const sched = (t as any).schedule as any[];
       if (sched?.length) {
         const first = sched[0];
