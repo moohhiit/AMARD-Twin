@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as trainService from "../services/trainService";
+import { simulator } from "../engine/simulator";
 
 const router = Router();
 
@@ -78,6 +79,26 @@ router.patch("/:id/status", async (req, res, next) => {
   try {
     const result = await trainService.updateTrainStatus(req.params.id, req.body.status);
     res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/:id/reroute-decision", async (req, res, next) => {
+  try {
+    const { decision } = req.body;
+    if (decision !== "accept" && decision !== "reject") {
+      return res.status(400).json({ error: "decision must be accept or reject" });
+    }
+
+    const handled = decision === "accept"
+      ? simulator.acceptReroute(req.params.id)
+      : simulator.rejectReroute(req.params.id);
+    if (!handled) {
+      return res.status(404).json({ error: "No pending reroute suggestion", code: "REROUTE_NOT_FOUND" });
+    }
+
+    res.json({ train_id: req.params.id, decision });
   } catch (err) {
     next(err);
   }

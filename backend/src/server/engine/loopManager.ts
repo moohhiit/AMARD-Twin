@@ -5,6 +5,10 @@
 // blocking the main line, the lower-priority train is diverted to the loop.
 
 import { socketService } from "../services/socketService";
+import { simulator } from "./simulator";
+import * as maintenancePredictor from "./maintenancePredictor";
+import { MaintenanceLogModel } from "../models/mongo/MaintenanceLog";
+import cron from "node-cron";
 import type { TrainPriority } from "../types";
 import type { EngineTrain } from "./movementEngine";
 
@@ -115,3 +119,15 @@ export class LoopManager {
 }
 
 export const loopManager = new LoopManager();
+
+cron.schedule("*/30 * * * * *", () => {
+  const trains = Array.from(simulator.getTrains().values()).map((train) => ({
+    train_id: train.train_id,
+    wear_level: (train as any).wear_level ?? 0,
+  }));
+
+  for (const alert of maintenancePredictor.checkTrains(trains)) {
+    socketService.emit("maintenance:alert", alert);
+    MaintenanceLogModel.create({ ...alert, timestamp: new Date() }).catch(() => {});
+  }
+});

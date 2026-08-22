@@ -38,6 +38,7 @@ export class Simulator {
   private isRunning       = false;
   private tickCount       = 0;
   private trains          = new Map<string, EngineTrain>();
+  private pendingReroutes = new Map<string, any>();
   private batchWriteCounter = 0;
   private initialized     = false;
   private tickInProgress  = false;
@@ -291,7 +292,15 @@ export class Simulator {
           update.signal === "RED"       ||
           update.weather === "STORM";
         if (shouldReroute) {
-          this.runReroutingAgent(train, update);
+          reroutingAgent.evaluate(train as any).then(decision => {
+            if (decision?.action === "REROUTE" && !this.pendingReroutes.has(train.train_id)) {
+              this.pendingReroutes.set(train.train_id, decision);
+              socketService.emit("agent:suggestion", {
+                train_id: train.train_id,
+                reason: decision.reason,
+              });
+            }
+          }).catch(err => logger.error({ err }, "Rerouting agent error"));
         }
       }
 
@@ -485,6 +494,20 @@ export class Simulator {
       reason: "Five-minute junction regulation and scheduled departure complete",
       timestamp: new Date().toISOString(),
     });
+  }
+
+  public acceptReroute(trainId: string): boolean {
+    const decision = this.pendingReroutes.get(trainId);
+    const train = this.trains.get(trainId);
+    if (!decision || !train) return false;
+
+    this.applyReroute(train, decision, undefined);
+    this.pendingReroutes.delete(trainId);
+    return true;
+  }
+
+  public rejectReroute(trainId: string): boolean {
+    return this.pendingReroutes.delete(trainId);
   }
 
   // ─── REROUTE ───────────────────────────────────────────────────────────────
