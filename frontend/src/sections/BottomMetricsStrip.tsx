@@ -127,16 +127,16 @@ export default function BottomMetricsStrip({
             )}
             {agentDecisions.slice(-10).reverse().map((d, i) => (
               <div key={i} className="pl-3 py-1.5" style={{
-                borderLeft: `2px solid ${d.agent_type === "REROUTING" ? "#DB2777" : "#0891B2"}`,
+                borderLeft: `2px solid ${d.agent_type === "REROUTING" ? "#DB2777" : d.agent_type === "MASTER" ? "#7C3AED" : "#0891B2"}`,
                 animation: "slideInRight 0.3s cubic-bezier(0.34,1.56,0.64,1)",
               }}>
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <span style={{
-                    color: d.agent_type === "REROUTING" ? "#DB2777" : "#0891B2",
+                    color: d.agent_type === "REROUTING" ? "#DB2777" : d.agent_type === "MASTER" ? "#7C3AED" : "#0891B2",
                     fontSize: 9, fontWeight: 700, textTransform: "uppercase",
                     fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.5px",
                   }}>
-                    {d.agent_type === "REROUTING" ? "Rerouting Agent" : "Platform Agent"}
+                    {d.agent_type === "REROUTING" ? "Rerouting Agent" : d.agent_type === "MASTER" ? "Master Agent" : "Platform Agent"}
                   </span>
                   <ChevronRight className="w-2.5 h-2.5" style={{ color: "#9CA3AF" }} />
                   <span style={{ color: "#9CA3AF", fontSize: 9 }}>{new Date(d.timestamp).toLocaleTimeString()}</span>

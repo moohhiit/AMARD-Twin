@@ -17,7 +17,7 @@ export type EventType =
 
 export type EventSource       = "ENGINE" | "REROUTING_AGENT" | "PLATFORM_AGENT" | "SYSTEM" | "WEATHER_ENGINE" | "SIGNAL_SYSTEM";
 export type CongestionSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-export type AgentType         = "REROUTING" | "PLATFORM";
+export type AgentType         = "REROUTING" | "PLATFORM" | "MASTER";
 export type PlatformStatus    = "OCCUPIED" | "FREE" | "RESERVED";
 
 // ─── POSITION ─────────────────────────────────────────────────────────────────

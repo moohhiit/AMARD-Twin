@@ -14,7 +14,7 @@ let simBaseMinutes = 0;
 // ── initSchedules — called by simulator on startup ───────────────────────────
 export function initSchedules(
   trainSchedules: Map<string, ScheduleStop[]>,
-  baseTimeHHMM = "06:00"
+  baseTimeHHMM = "00:00"
 ): void {
   simStartMs     = Date.now();
   const [hh, mm] = baseTimeHHMM.split(":").map(Number);
@@ -180,4 +180,25 @@ export function computeScheduledDelay(trainId: string, simSpeed: number): number
   const currentMin   = currentSimMinute(simSpeed);
   const scheduledMin = toMinutes(next.scheduled_arrival);
   return Math.round((currentMin - scheduledMin) * 10) / 10;
+}
+
+export function getScheduledHaltSeconds(trainId: string, nodeId: string): number {
+  const stop = schedules.get(trainId)?.find(s => s.station_id === nodeId);
+  return (stop?.halt_minutes ?? 5) * 60;
+}
+
+export function minutesUntilScheduledArrival(trainId: string, nodeId: string, simSpeed: number): number {
+  const stop = schedules.get(trainId)?.find(s => s.station_id === nodeId);
+  if (!stop) return 0;
+  return Math.max(0, toMinutes(stop.scheduled_arrival) - currentSimMinute(simSpeed));
+}
+
+export function isScheduledDepartureDue(trainId: string, nodeId: string, simSpeed: number): boolean {
+  const stop = schedules.get(trainId)?.find(s => s.station_id === nodeId);
+  return !stop || currentSimMinute(simSpeed) >= toMinutes(stop.scheduled_departure);
+}
+
+export function resetScheduleTracking(baseTimeHHMM = "06:00"): void {
+  setSimStartTime(baseTimeHHMM, true);
+  for (const trainId of schedules.keys()) stopIndex.set(trainId, 0);
 }

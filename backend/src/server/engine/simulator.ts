@@ -6,11 +6,12 @@ import { signalSystem }   from "./signalSystem";
 import { loopManager, LOOP_LINES } from "./loopManager";
 import { reroutingAgent } from "../agents/reroutingAgent";
 import { platformAgent }  from "../agents/platformAgent";
+import { masterAgent }    from "../agents/masterAgent";
 import { socketService }  from "../services/socketService";
 import {
-  initSchedules, recordArrival, recordDeparture,
-  computeScheduledDelay, getSchedule, getNextStop, toHHMM,
-  currentSimMinute, setSimStartTime,
+  initSchedules, recordArrival, recordDeparture, getScheduledHaltSeconds, isScheduledDepartureDue,
+  toHHMM,
+  currentSimMinute, setSimStartTime, resetScheduleTracking,
 } from "./scheduleManager";
 import { TrainEventModel }  from "../models/mongo/TrainEvent";
 import { TrainModel }       from "../models/mongo/Train";
@@ -39,6 +40,9 @@ export class Simulator {
   private trains          = new Map<string, EngineTrain>();
   private batchWriteCounter = 0;
   private initialized     = false;
+  private tickInProgress  = false;
+  private platformEvaluations = new Set<string>();
+  private rerouteEvaluations  = new Set<string>();
 
   async init(): Promise<void> {
     if (this.initialized) return;
@@ -64,6 +68,13 @@ export class Simulator {
         current_station:       t.current_station || null,
         on_loop_line:          false,
       };
+      if (engine.current_segment_index === 0 && engine.position.progress_percent === 0 &&
+          (engine.status === "RUNNING" || (engine.status === "WAITING" && engine.assigned_platform === null))) {
+        engine.status = "WAITING";
+        engine.current_station = engine.route[0] ?? null;
+        engine.current_speed_kmh = 0;
+        engine.initial_departure_hold = true;
+      }
       this.trains.set(t.train_id, engine);
       const segId = getSegmentId(t.position.from_node, t.position.to_node);
       trackManager.registerTrainOnSegment(t.train_id, segId);
@@ -77,7 +88,7 @@ export class Simulator {
     weatherEngine.init(segmentIds);
     signalSystem.init(segmentIds);
     loopManager.init();
-    initSchedules(scheduleMap, "06:00");
+    initSchedules(scheduleMap, "00:00");
 
     this.initialized = true;
     logger.info(`Simulator initialized: ${this.trains.size} trains, ${segmentIds.length} segments`);
@@ -111,6 +122,21 @@ export class Simulator {
     weatherEngine.stop();
     if (this.tickInterval) { clearInterval(this.tickInterval); this.tickInterval = null; }
     logger.info("Simulator stopped");
+  }
+
+  async reset(): Promise<void> {
+    this.stop();
+    await this.resetTrains();
+    resetScheduleTracking();
+    this.tickCount = 0;
+    this.batchWriteCounter = 0;
+    socketService.emit("system:status", {
+      engine_running: false,
+      simulation_speed: this.simulationSpeed,
+      active_trains: this.trains.size,
+      congested_tracks: 0,
+      sim_time: this.getCurrentSimTime(),
+    });
   }
 
   // ── EXPANDED: 0.1× to 50× (was 0.5–5×) ──────────────────────────────────
@@ -152,7 +178,9 @@ export class Simulator {
 
   // ─── MAIN TICK ─────────────────────────────────────────────────────────────
   private async tick(): Promise<void> {
-    if (!this.isRunning) return;
+    if (!this.isRunning || this.tickInProgress) return;
+    this.tickInProgress = true;
+    try {
     this.tickCount++;
     const deltaSeconds = 1 * this.simulationSpeed;
     const nowMs        = Date.now();
@@ -164,7 +192,7 @@ export class Simulator {
     signalSystem.update();
 
     // 2. Movement
-    const updates = movementEngine.updatePositions(trainArray, deltaSeconds);
+    const updates = movementEngine.updatePositions(trainArray, deltaSeconds, this.simulationSpeed);
 
     // 3. Congestion
     await this.updateCongestion();
@@ -174,12 +202,58 @@ export class Simulator {
       const train = this.trains.get(update.train_id);
       if (!train) continue;
 
+      // The origin is a timetable stop as well: a train may be ready early,
+      // but it never departs before its published first departure time.
+      if (train.status === "WAITING" && train.initial_departure_hold) {
+        const stationId = train.current_station ?? train.route[0];
+        if (isScheduledDepartureDue(train.train_id, stationId, this.simulationSpeed)) {
+          recordDeparture(train.train_id, stationId, this.simulationSpeed);
+          train.initial_departure_hold = false;
+          train.current_station = null;
+          train.status = "RUNNING";
+          train.target_speed_kmh = Math.max(train.target_speed_kmh, 40);
+        }
+        continue;
+      }
+
+      // Junctions are timetable stops too: regulate each train for five
+      // minutes (and never release it before its scheduled departure).
+      if (update.arrived_node && JUNCTIONS.has(update.arrived_node)) {
+        train.status = "WAITING";
+        train.current_speed_kmh = 0;
+        train.current_station = update.arrived_node;
+        train.dwell_started_at = nowMs;
+        train.dwell_seconds = getScheduledHaltSeconds(train.train_id, update.arrived_node);
+        train.delay_minutes = recordArrival(train.train_id, update.arrived_node, this.simulationSpeed);
+      }
+
+      // A platform is reserved on approach, but a train only begins its dwell
+      // after physically reaching that station. This keeps the map, track
+      // occupancy, and timetable aligned.
+      if (update.arrived_node && !JUNCTIONS.has(update.arrived_node) &&
+          train.assigned_platform !== null && train.current_station === update.arrived_node) {
+        train.status = "WAITING";
+        train.current_speed_kmh = 0;
+        train.dwell_started_at = nowMs;
+        train.dwell_seconds = getScheduledHaltSeconds(train.train_id, update.arrived_node);
+        train.delay_minutes = recordArrival(train.train_id, update.arrived_node, this.simulationSpeed);
+      }
+
+      if (train.status === "WAITING" && train.current_station && JUNCTIONS.has(train.current_station)) {
+        const elapsed = nowMs - (train.dwell_started_at ?? nowMs);
+        const requiredMs = ((train.dwell_seconds ?? 300) * 1000) / this.simulationSpeed;
+        if (elapsed >= requiredMs && isScheduledDepartureDue(train.train_id, train.current_station, this.simulationSpeed)) {
+          this.departFromJunction(train);
+        }
+        continue;
+      }
+
       // ── DWELL EXPIRY ──────────────────────────────────────────────────────
       if (train.status === "WAITING" && train.assigned_platform !== null) {
         const elapsed = nowMs - (train.dwell_started_at ?? nowMs);
         // FIX: scale dwell by simulation speed
         const scaledDwellMs = ((train.dwell_seconds ?? 20) * 1000) / this.simulationSpeed;
-        if (elapsed >= scaledDwellMs) {
+        if (elapsed >= scaledDwellMs && isScheduledDepartureDue(train.train_id, train.current_station ?? "", this.simulationSpeed)) {
           await this.departFromPlatform(train);
         }
         continue;
@@ -199,9 +273,6 @@ export class Simulator {
       train.status              = update.status;
       train.braking_distance_km = update.braking_distance_km;
 
-      const schedDelay = computeScheduledDelay(train.train_id, this.simulationSpeed);
-      if (schedDelay > 0) train.delay_minutes = Math.max(train.delay_minutes, schedDelay);
-
       train.position = { ...update.position };
 
       if (train.status === "REROUTING") {
@@ -220,9 +291,7 @@ export class Simulator {
           update.signal === "RED"       ||
           update.weather === "STORM";
         if (shouldReroute) {
-          reroutingAgent.evaluate(train as any).then(decision => {
-            if (decision?.action === "REROUTE") this.applyReroute(train, decision, update);
-          }).catch(err => logger.error({ err }, "Rerouting agent error"));
+          this.runReroutingAgent(train, update);
         }
       }
 
@@ -233,6 +302,23 @@ export class Simulator {
           this.runPlatformAgent(train, update);
         }
       }
+    }
+
+    // 5b. Master coordination: proactively dispatch specialist agents and
+    // release a loop-line hold before it becomes an indefinite wait.
+    const updatesByTrain = new Map(updates.map(update => [update.train_id, update]));
+    for (const action of masterAgent.evaluate(trainArray)) {
+      const update = updatesByTrain.get(action.train.train_id);
+      socketService.emit("agent:decision", {
+        agent_type: "MASTER",
+        train_id: action.train.train_id,
+        decision: action.reason,
+        reason: action.reason,
+        timestamp: new Date().toISOString(),
+      });
+      if (action.type === "REQUEST_PLATFORM" && update) this.runPlatformAgent(action.train, update);
+      if (action.type === "REQUEST_REROUTE" && update) this.runReroutingAgent(action.train, update);
+      if (action.type === "RELEASE_LOOP") this.releaseLoopHold(action.train);
     }
 
     // 5. Loop diversion check ──────────────────────────────────────────────
@@ -310,6 +396,9 @@ export class Simulator {
       });
       await this.broadcastPlatformStatus();
     }
+    } finally {
+      this.tickInProgress = false;
+    }
   }
 
   // ─── CONGESTION ────────────────────────────────────────────────────────────
@@ -345,17 +434,57 @@ export class Simulator {
 
   // ─── PLATFORM AGENT RUNNER ─────────────────────────────────────────────────
   private runPlatformAgent(train: EngineTrain, update: any): void {
+    if (this.platformEvaluations.has(train.train_id)) return;
+    this.platformEvaluations.add(train.train_id);
     platformAgent.evaluate(train as any).then(decision => {
       if (!decision) return;
       if (decision.action === "ASSIGN") {
-        this.applyPlatformAssignment(train, decision, update);
+        return this.applyPlatformAssignment(train, decision, update);
       } else if (decision.action === "WAIT") {
         train.status            = "WAITING";
         train.current_speed_kmh = 0;
         train.assigned_platform = null;
         train.platform_retry_at = Date.now() + decision.retry_in_seconds * 1000;
       }
-    }).catch(err => logger.error({ err }, "Platform agent error"));
+    }).catch(err => logger.error({ err }, "Platform agent error"))
+      .finally(() => this.platformEvaluations.delete(train.train_id));
+  }
+
+  private runReroutingAgent(train: EngineTrain, update: any): void {
+    if (this.rerouteEvaluations.has(train.train_id)) return;
+    this.rerouteEvaluations.add(train.train_id);
+    reroutingAgent.evaluate(train as any).then(decision => {
+      if (decision?.action === "REROUTE") this.applyReroute(train, decision, update);
+    }).catch(err => logger.error({ err }, "Rerouting agent error"))
+      .finally(() => this.rerouteEvaluations.delete(train.train_id));
+  }
+
+  private releaseLoopHold(train: EngineTrain): void {
+    const nodeId = train.route[train.current_segment_index + 1];
+    if (!nodeId) return;
+    loopManager.release(train.train_id, nodeId, train as any);
+    (train as EngineTrain & { master_wait_started_at?: number }).master_wait_started_at = undefined;
+    train.status = "RUNNING";
+    train.current_speed_kmh = Math.max(train.current_speed_kmh, 20);
+    train.target_speed_kmh = Math.max(train.target_speed_kmh, 40);
+  }
+
+  private departFromJunction(train: EngineTrain): void {
+    const junctionId = train.current_station!;
+    recordDeparture(train.train_id, junctionId, this.simulationSpeed);
+    train.current_station = null;
+    train.dwell_started_at = undefined;
+    train.dwell_seconds = undefined;
+    train.status = "RUNNING";
+    train.current_speed_kmh = 20;
+    train.target_speed_kmh = Math.max(train.target_speed_kmh, 40);
+    socketService.emit("agent:decision", {
+      agent_type: "MASTER",
+      train_id: train.train_id,
+      decision: `Departed ${junctionId} on timetable`,
+      reason: "Five-minute junction regulation and scheduled departure complete",
+      timestamp: new Date().toISOString(),
+    });
   }
 
   // ─── REROUTE ───────────────────────────────────────────────────────────────
@@ -405,19 +534,15 @@ export class Simulator {
   private async applyPlatformAssignment(train: EngineTrain, decision: any, _update: any): Promise<void> {
     train.assigned_platform = decision.platform_number;
     train.current_station   = decision.station_id;
-    train.dwell_seconds     = decision.dwell_seconds ?? 20;
-    train.dwell_started_at  = Date.now();
-    train.status            = "WAITING";
-    train.current_speed_kmh = 0;
-
-    recordArrival(train.train_id, decision.station_id, this.simulationSpeed);
+    const dwellSeconds      = Math.max(decision.dwell_seconds ?? 0, getScheduledHaltSeconds(train.train_id, decision.station_id));
+    train.dwell_seconds     = dwellSeconds;
 
     await PlatformLogModel.updateOne(
       { station_id: decision.station_id, platform_number: decision.platform_number },
       { status: "OCCUPIED", train_id: train.train_id, assigned_by: "PLATFORM_AGENT", assigned_at: new Date(), freed_at: null }
     );
 
-    const freeAt = new Date(Date.now() + (train.dwell_seconds * 1000) / this.simulationSpeed).toISOString();
+    const freeAt = new Date(Date.now() + (dwellSeconds * 1000) / this.simulationSpeed).toISOString();
     const evt: PlatformAssignedEvent = {
       train_id:        train.train_id,
       station_id:      decision.station_id,
@@ -432,7 +557,7 @@ export class Simulator {
     socketService.emit("agent:decision", {
       agent_type: "PLATFORM",
       train_id:   train.train_id,
-      decision:   `Platform ${decision.platform_number} @ ${decision.station_id} (dwell ${train.dwell_seconds}s)`,
+      decision:   `Platform ${decision.platform_number} reserved @ ${decision.station_id}`,
       reason:     decision.reason,
       timestamp:  new Date().toISOString(),
     });
@@ -459,13 +584,8 @@ export class Simulator {
       { status: "FREE", train_id: null, freed_at: new Date() }
     ).catch(err => logger.error({ err }, "Failed to free platform"));
 
-    const oldSegId = getSegmentId(
-      train.route[train.current_segment_index],
-      train.route[train.current_segment_index + 1] ?? train.route[train.current_segment_index]
-    );
-    trackManager.removeTrainFromSegment(train.train_id, oldSegId);
-    train.current_segment_index++;
-
+    // The movement engine advanced the route index when the train reached the
+    // station. Departing must not advance it a second time or skip a segment.
     if (train.current_segment_index >= train.route.length - 1) {
       train.status            = "ARRIVED";
       train.current_speed_kmh = 0;
@@ -476,18 +596,6 @@ export class Simulator {
       train.position.progress_percent = 100;
       return;
     }
-
-    const nFrom  = train.route[train.current_segment_index];
-    const nTo    = train.route[train.current_segment_index + 1];
-    const nSegId = getSegmentId(nFrom, nTo);
-    trackManager.registerTrainOnSegment(train.train_id, nSegId);
-
-    train.position.from_node = nFrom;
-    train.position.to_node   = nTo;
-    train.position.progress_percent = 0;
-    const fc = getStationCoords(nFrom);
-    train.position.lat = fc.lat;
-    train.position.lng = fc.lng;
 
     train.assigned_platform = null;
     train.current_station   = null;
@@ -513,7 +621,7 @@ export class Simulator {
       event_id:   randomUUID(),
       train_id:   train.train_id,
       event_type: "DEPARTURE",
-      details:    { station_id: stationId, platform_number: platformNum, new_segment: nSegId },
+      details:    { station_id: stationId, platform_number: platformNum, new_segment: getSegmentId(train.position.from_node, train.position.to_node) },
       source:     "ENGINE",
       timestamp:  new Date(),
     }).catch(() => {});
@@ -566,21 +674,24 @@ export class Simulator {
   // ─── RESET ─────────────────────────────────────────────────────────────────
   private async resetTrains(): Promise<void> {
     logger.info("All trains arrived — resetting for continuous simulation");
+    trackManager.clearOccupancy();
     for (const train of this.trains.values()) {
       train.current_segment_index = 0;
-      train.status                = "RUNNING";
+      train.status                = "WAITING";
       train.current_speed_kmh     = 0;
       train.target_speed_kmh      = 0;
       train.delay_minutes         = 0;
       train.assigned_platform     = null;
-      train.current_station       = null;
+      train.current_station       = train.route[0] ?? null;
       train.on_loop_line          = false;
+      train.initial_departure_hold = true;
       train.position.progress_percent = 0;
       const sc = getStationCoords(train.route[0]);
       train.position.lat       = sc.lat;
       train.position.lng       = sc.lng;
       train.position.from_node = train.route[0];
       train.position.to_node   = train.route[1];
+      trackManager.registerTrainOnSegment(train.train_id, getSegmentId(train.route[0], train.route[1]));
     }
 
     for (const seg of trackManager.getAllSegments()) {
@@ -599,7 +710,7 @@ export class Simulator {
 
     await TrainModel.updateMany({}, {
       $set: {
-        current_segment_index: 0, status: "RUNNING", current_speed_kmh: 0,
+        current_segment_index: 0, status: "WAITING", current_speed_kmh: 0,
         delay_minutes: 0, assigned_platform: null, current_station: null,
         "position.progress_percent": 0,
       },

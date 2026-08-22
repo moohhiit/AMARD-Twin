@@ -98,6 +98,7 @@ export class PlatformAgent {
       congestion_score:     Math.round(congestionScore   * 10) / 10,
       length_compatibility: Math.round(lengthScore       * 10) / 10,
       proximity_score:      Math.round(proximityScore    * 10) / 10,
+      priority_score:       0,
       total_score:          Math.round(totalScore        * 10) / 10,
     };
   }

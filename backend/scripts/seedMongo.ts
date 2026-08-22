@@ -62,9 +62,8 @@ const JUNCTIONS = new Set([
 ]);
 
 /**
- * Build ScheduleStop[] from a route.
- * Junctions are skipped (no scheduled stop).
- * Terminus gets at least 10m halt.
+ * Build timetable data for every route node. Stations dwell for 5–10 minutes;
+ * operational junctions receive a fixed five-minute regulating halt.
  */
 function buildSchedule(
   route:       string[],
@@ -86,38 +85,21 @@ function buildSchedule(
 
   for (let i = 0; i < route.length; i++) {
     const node   = route[i];
-    const travel = travelMins[i] ?? 0;
 
-    if (i === 0) {
-      if (!JUNCTIONS.has(node)) {
-        const halt = haltMins[haltIdx] ?? 5;
-        stops.push({
-          station_id:          node,
-          scheduled_arrival:   cursor,
-          scheduled_departure: addMin(cursor, halt),
-          platform_preference: platformPref[haltIdx] ?? null,
-          halt_minutes:        halt,
-        });
-        cursor = addMin(cursor, halt);
-        haltIdx++;
-      }
-    } else {
-      cursor = addMin(cursor, travel);
-      if (!JUNCTIONS.has(node)) {
-        const isTerminus    = i === route.length - 1;
-        const halt          = haltMins[haltIdx] ?? 2;
-        const effectiveHalt = isTerminus ? Math.max(halt, 10) : halt;
-        stops.push({
-          station_id:          node,
-          scheduled_arrival:   cursor,
-          scheduled_departure: addMin(cursor, effectiveHalt),
-          platform_preference: platformPref[haltIdx] ?? null,
-          halt_minutes:        effectiveHalt,
-        });
-        cursor = addMin(cursor, effectiveHalt);
-        haltIdx++;
-      }
-    }
+    if (i > 0) cursor = addMin(cursor, travelMins[i - 1] ?? 0);
+
+    const isJunction = JUNCTIONS.has(node);
+    const suppliedHalt = haltMins[haltIdx] ?? 5;
+    const effectiveHalt = isJunction ? 5 : Math.max(5, Math.min(10, suppliedHalt));
+    stops.push({
+      station_id:          node,
+      scheduled_arrival:   cursor,
+      scheduled_departure: addMin(cursor, effectiveHalt),
+      platform_preference: isJunction ? null : platformPref[haltIdx] ?? null,
+      halt_minutes:        effectiveHalt,
+    });
+    cursor = addMin(cursor, effectiveHalt);
+    if (!isJunction) haltIdx++;
   }
 
   return stops;

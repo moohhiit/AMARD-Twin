@@ -349,9 +349,14 @@ export default function NetworkMap({
                 <g>
                   {/* approach / hover glow */}
                   {(isHov || hasApproaching) && (
+                    // Keep the CSS pulse anchored to this rectangle rather than the SVG viewport.
                     <rect x={p.x - 27} y={p.y - 15} width={54} height={30} rx={7}
                       fill="none" stroke="#7C3AED" strokeWidth={2} filter="url(#glowPurple)"
-                      style={{ animation: hasApproaching ? "stationPulse 1.5s ease-in-out infinite" : "none" }} />
+                      style={{
+                        animation: hasApproaching ? "stationPulse 1.5s ease-in-out infinite" : "none",
+                        transformBox: "fill-box",
+                        transformOrigin: "center",
+                      }} />
                   )}
 
                   {/* loop line siding — diverges from and rejoins the main line at the station */}

@@ -282,8 +282,8 @@ export default function App() {
   const [showSchedulePanel, setShowSchedulePanel]   = useState(true);
   const [simSpeed, setSimSpeed]     = useState(1);
   const [isPaused, setIsPaused]     = useState(false);
-  const [simTime, setSimTime]       = useState("06:00");
-  const [simStartTime, setSimStartTime] = useState("06:00");
+  const [simTime, setSimTime]       = useState("00:00");
+  const [simStartTime, setSimStartTime] = useState("00:00");
   const [telemetry, setTelemetry]   = useState<string[]>([]);
   const [agentDecisions, setAgentDecisions] = useState<AgentDecision[]>([]);
   const [alerts, setAlerts]         = useState<AlertEvent[]>([]);
