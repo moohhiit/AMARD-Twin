@@ -1,4 +1,28 @@
 import { trackManager } from "../engine/trackManager";
+import { neo4jSession } from "../config/neo4j";
+import { Neo4jQueries } from "../models/neo4j/queries";
+
+export async function createTrack(data: Record<string, unknown>) {
+  const session = neo4jSession();
+  try {
+    await session.run(Neo4jQueries.createTrack, data);
+  } finally {
+    await session.close();
+  }
+  await trackManager.loadSegments();
+  return trackManager.getSegment(data.segment_id as string);
+}
+
+export async function deleteTrack(segmentId: string) {
+  const session = neo4jSession();
+  try {
+    await session.run(Neo4jQueries.deleteTrack, { segment_id: segmentId });
+  } finally {
+    await session.close();
+  }
+  await trackManager.loadSegments();
+  return { segment_id: segmentId, deleted: true };
+}
 
 export async function getAllTracks() {
   return trackManager.getAllSegments().map((seg) => ({

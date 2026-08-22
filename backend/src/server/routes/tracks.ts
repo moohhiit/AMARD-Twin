@@ -3,6 +3,15 @@ import * as trackService from "../services/trackService";
 
 const router = Router();
 
+router.post("/", async (req, res, next) => {
+  try {
+    const track = await trackService.createTrack(req.body);
+    res.status(201).json(track);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/", async (_req, res, next) => {
   try {
     const tracks = await trackService.getAllTracks();
@@ -34,6 +43,15 @@ router.get("/:segmentId", async (req, res, next) => {
 router.patch("/:segmentId/status", async (req, res, next) => {
   try {
     const result = await trackService.updateTrackStatus(req.params.segmentId, req.body.status);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:segmentId", async (req, res, next) => {
+  try {
+    const result = await trackService.deleteTrack(req.params.segmentId);
     res.json(result);
   } catch (err) {
     next(err);

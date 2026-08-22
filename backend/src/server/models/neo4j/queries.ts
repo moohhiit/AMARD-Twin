@@ -33,6 +33,10 @@ export const Neo4jQueries = {
     MATCH ()-[r:CONNECTED_TO {segment_id: $segment_id}]->()
     SET r.status = $status
   `,
+  deleteTrack: `
+    MATCH ()-[r:CONNECTED_TO {segment_id: $segment_id}]->()
+    DELETE r
+  `,
   // Pathfinding
   findAlternativePaths: `
     MATCH path = (start {id: $from})-[:CONNECTED_TO*1..10]->(end {id: $to})
