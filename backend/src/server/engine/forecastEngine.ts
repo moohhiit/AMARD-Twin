@@ -2,6 +2,7 @@
 // This module intentionally does not import any live simulator service.
 import type { EngineTrain } from "./movementEngine";
 import { getSegmentId } from "../constants/networkConstants";
+import type { TrackSegment } from "../types";
 
 const SAFE_DISTANCE_KM = 2.5;
 const WARNING_DISTANCE_KM = 5;
@@ -33,6 +34,11 @@ type ProjectedConflict = {
   risk_level: RiskLevel;
 };
 
+type SimulationResult = {
+  trains: EngineTrain[];
+  conflicts: ProjectedConflict[];
+};
+
 /**
  * Predicts close following movements without mutating trains or consulting
  * simulator state.  Each simulation step represents one simulated minute.
@@ -41,12 +47,48 @@ export function findProjectedConflicts(
   trains: EngineTrain[],
   minutesAhead = 8,
 ): ProjectedConflict[] {
-  const projected = JSON.parse(JSON.stringify(trains)) as EngineTrain[];
+  return simulate(clone(trains), [], minutesAhead).conflicts;
+}
+
+/**
+ * Compares the normal projection with one made after a track-status change.
+ * Both branches receive independent clones, so scenario analysis is isolated
+ * from live simulator inputs and from the other branch.
+ */
+export function runScenario(
+  trains: EngineTrain[],
+  tracks: TrackSegment[],
+  hypotheticalChange: { segment_id: string; status: string },
+  ticks: number,
+): {
+  before: { avg_delay_min: number; conflicts: ProjectedConflict[] };
+  after: { avg_delay_min: number; conflicts: ProjectedConflict[] };
+} {
+  const before = simulate(clone(trains), clone(tracks), ticks);
+  const scenarioTracks = clone(tracks);
+  const changedTrack = scenarioTracks.find(
+    (track) => track.segment_id === hypotheticalChange.segment_id,
+  );
+  if (changedTrack) changedTrack.status = hypotheticalChange.status as TrackSegment["status"];
+  const after = simulate(clone(trains), scenarioTracks, ticks);
+
+  return {
+    before: { avg_delay_min: averageDelay(before.trains), conflicts: before.conflicts },
+    after: { avg_delay_min: averageDelay(after.trains), conflicts: after.conflicts },
+  };
+}
+
+function simulate(
+  projected: EngineTrain[],
+  tracks: TrackSegment[],
+  ticks: number,
+): SimulationResult {
   const conflicts = new Map<string, ProjectedConflict>();
-  const steps = Math.max(0, Math.floor(minutesAhead));
+  const steps = Math.max(0, Math.floor(ticks));
+  const tracksById = new Map(tracks.map((track) => [track.segment_id, track]));
 
   for (let minute = 1; minute <= steps; minute++) {
-    for (const train of projected) advanceOneMinute(train);
+    for (const train of projected) advanceOneMinute(train, tracksById);
 
     for (const conflict of checkDistances(projected, minute)) {
       const key = `${conflict.segment_id}|${conflict.train_ids.join("|")}`;
@@ -57,10 +99,13 @@ export function findProjectedConflicts(
     }
   }
 
-  return [...conflicts.values()].sort((a, b) => a.eta_minutes - b.eta_minutes);
+  return {
+    trains: projected,
+    conflicts: [...conflicts.values()].sort((a, b) => a.eta_minutes - b.eta_minutes),
+  };
 }
 
-function advanceOneMinute(train: EngineTrain): void {
+function advanceOneMinute(train: EngineTrain, tracksById: Map<string, TrackSegment>): void {
   if (train.status === "ARRIVED" || train.status === "WAITING") return;
 
   if (train.current_segment_index >= train.route.length - 1) {
@@ -74,7 +119,14 @@ function advanceOneMinute(train: EngineTrain): void {
   const distanceKm = segmentDistance(from, to);
   if (!distanceKm) return;
 
-  const target = Math.max(0, Math.min(train.max_speed_kmh, train.target_speed_kmh));
+  const trackStatus = tracksById.get(getSegmentId(from, to))?.status ?? "OPEN";
+  let target = Math.max(0, Math.min(train.max_speed_kmh, train.target_speed_kmh));
+  if (trackStatus === "CONGESTED") target *= 0.5;
+  if (trackStatus === "BLOCKED") {
+    target = 0;
+    // A blocked segment consumes a simulated minute without timetable progress.
+    train.delay_minutes += 1;
+  }
   train.current_speed_kmh = train.current_speed_kmh < target
     ? Math.min(target, train.current_speed_kmh + ACCEL_KMHS * 60)
     : Math.max(target, train.current_speed_kmh - DECEL_KMHS * 60);
@@ -156,4 +208,14 @@ function riskFor(gapKm: number, etaMinutes: number): RiskLevel {
 
 function riskRank(risk: RiskLevel): number {
   return risk === "HIGH" ? 3 : risk === "MEDIUM" ? 2 : 1;
+}
+
+function averageDelay(trains: EngineTrain[]): number {
+  if (trains.length === 0) return 0;
+  const total = trains.reduce((sum, train) => sum + train.delay_minutes, 0);
+  return Math.round((total / trains.length) * 10) / 10;
+}
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }

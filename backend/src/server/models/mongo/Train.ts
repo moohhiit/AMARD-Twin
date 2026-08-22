@@ -19,6 +19,7 @@ export interface ITrainDocument extends Document {
   length_meters: number;
   max_speed_kmh: number;
   current_speed_kmh: number;
+  wear_level: number;
   status: TrainStatus;
   route: string[];
   current_segment_index: number;
@@ -73,6 +74,7 @@ const TrainSchema = new Schema<ITrainDocument>(
     length_meters: { type: Number, required: true },
     max_speed_kmh: { type: Number, required: true },
     current_speed_kmh: { type: Number, default: 0 },
+    wear_level: { type: Number, default: 0 },
     status: {
       type: String,
       enum: ["RUNNING", "STOPPED", "WAITING", "ARRIVED", "REROUTING"],
