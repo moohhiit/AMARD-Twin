@@ -3,6 +3,7 @@ import { neo4jSession } from "../config/neo4j";
 import { trackManager } from "../engine/trackManager";
 import { Neo4jQueries } from "../models/neo4j/queries";
 import { getSegmentId } from "../constants/networkConstants";
+import { signalSystem } from "../engine/signalSystem";
 import type { RerouteDecision, PathResult } from "../types";
 
 interface AgentTrain {
@@ -29,11 +30,13 @@ export class ReroutingAgent {
 
     const segmentId = getSegmentId(train.position.from_node, train.position.to_node);
     const segment   = trackManager.getSegment(segmentId);
+    const signal    = signalSystem.getSignal(segmentId);
     const congestion = segment ? trackManager.getTrainCount(segmentId) / segment.capacity : 0;
 
     const shouldReroute =
       train.delay_minutes > this.DELAY_THRESHOLD_MIN ||
       segment?.status === "BLOCKED" ||
+      signal === "RED" ||
       (segment?.status === "CONGESTED" && congestion >= this.CONGESTION_THRESHOLD);
 
     if (!shouldReroute) return null;
@@ -80,7 +83,9 @@ export class ReroutingAgent {
     const trigger = segment?.status === "BLOCKED"
       ? "BLOCKED"
       : segment?.status === "CONGESTED"
-        ? "CONGESTION"
+      ? "CONGESTION"
+        : signal === "RED"
+          ? "SIGNAL_RED"
         : "DELAY_THRESHOLD";
 
     logger.info(

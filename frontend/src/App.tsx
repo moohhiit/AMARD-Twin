@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { io, Socket } from "socket.io-client";
+import { toast } from "sonner";
 import Header from "./sections/Header";
 import LeftControlPanel from "./sections/LeftControlPanel";
 import NetworkMap from "./sections/NetworkMap";
 import BottomMetricsStrip from "./sections/BottomMetricsStrip";
 import TrainSchedulePanel from "./sections/TrainSchedulePanel";
+import { Toaster } from "./components/ui/sonner";
 
 
 type WakeupStage =
@@ -233,6 +235,19 @@ export interface AlertEvent {
   timestamp: number;
 }
 
+export interface PredictedConflict {
+  segment_id:  string;
+  train_ids:   string[];
+  eta_minutes: number;
+  risk_level:  "MEDIUM" | "HIGH";
+}
+
+export interface MaintenanceAlert {
+  train_id:    string;
+  wear_level:  number;
+  message:     string;
+}
+
 export default function App() {
   // ── SERVER WAKEUP STATE ──────────────────────────────────────────────────
   const [wakeupStage, setWakeupStage] = useState<WakeupStage>("connecting");
@@ -282,15 +297,19 @@ export default function App() {
   const [showSchedulePanel, setShowSchedulePanel]   = useState(true);
   const [simSpeed, setSimSpeed]     = useState(1);
   const [isPaused, setIsPaused]     = useState(false);
-  const [simTime, setSimTime]       = useState("06:00");
-  const [simStartTime, setSimStartTime] = useState("06:00");
+  const [simTime, setSimTime]       = useState("00:00");
+  const [simStartTime, setSimStartTime] = useState("00:00");
   const [telemetry, setTelemetry]   = useState<string[]>([]);
   const [agentDecisions, setAgentDecisions] = useState<AgentDecision[]>([]);
   const [alerts, setAlerts]         = useState<AlertEvent[]>([]);
+  const [maintenanceAlerts, setMaintenanceAlerts] = useState<MaintenanceAlert[]>([]);
+  const [maintenanceLoading, setMaintenanceLoading] = useState(true);
+  const [predictedConflicts, setPredictedConflicts] = useState<PredictedConflict[]>([]);
+  const [predictionsLoading, setPredictionsLoading] = useState(true);
   const [activeTrains, setActiveTrains]     = useState(0);
   const [congestedTracks, setCongestedTracks] = useState(0);
   const [avgDelay, setAvgDelay]     = useState(0);
-  const dashboardTimer = useRef<NodeJS.Timeout | null>(null);
+  const dashboardTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── SOCKET CONNECTION ────────────────────────────────────────────────────
   useEffect(() => {
@@ -377,6 +396,10 @@ export default function App() {
       addAlert(data.severity === "CRITICAL" ? "CRITICAL" : "WARNING",
         `Congestion: ${data.segment_id}`,
         `${data.train_count}/${data.capacity} trains — ${data.severity}`);
+    });
+
+    socket.on("maintenance:alert", (data: MaintenanceAlert) => {
+      setMaintenanceAlerts(prev => [...prev.slice(-49), data]);
     });
 
     socket.on("track:blocked", (data) => {
@@ -527,6 +550,46 @@ export default function App() {
     return () => { if (dashboardTimer.current) clearInterval(dashboardTimer.current); };
   }, []);
 
+  // ── CONFLICT PREDICTIONS (every 10 s) ───────────────────────────────────
+  useEffect(() => {
+    const fetchPredictedConflicts = async () => {
+      setPredictionsLoading(true);
+      try {
+        const response = await fetch("/api/v1/predictions");
+        if (!response.ok) throw new Error(`Predictions request failed: ${response.status}`);
+        const data = await response.json();
+        setPredictedConflicts(Array.isArray(data) ? data : data.conflicts ?? []);
+      } catch {
+        toast.error("Couldn't load predictions — retrying shortly.", { id: "predictions-load-error" });
+      } finally {
+        setPredictionsLoading(false);
+      }
+    };
+    fetchPredictedConflicts();
+    const predictionTimer = setInterval(fetchPredictedConflicts, 10000);
+    return () => clearInterval(predictionTimer);
+  }, []);
+
+  // ── MAINTENANCE ALERTS (every 10 s) ─────────────────────────────────────
+  useEffect(() => {
+    const fetchMaintenanceAlerts = async () => {
+      setMaintenanceLoading(true);
+      try {
+        const response = await fetch("/api/v1/maintenance");
+        if (!response.ok) throw new Error(`Maintenance request failed: ${response.status}`);
+        const data = await response.json();
+        setMaintenanceAlerts(Array.isArray(data) ? data : data.alerts ?? []);
+      } catch {
+        toast.error("Couldn't load maintenance alerts — retrying shortly.", { id: "maintenance-load-error" });
+      } finally {
+        setMaintenanceLoading(false);
+      }
+    };
+    fetchMaintenanceAlerts();
+    const maintenanceTimer = setInterval(fetchMaintenanceAlerts, 10000);
+    return () => clearInterval(maintenanceTimer);
+  }, []);
+
   const addAlert = useCallback((severity: "CRITICAL" | "WARNING" | "INFO", message: string, detail: string) => {
     setAlerts(prev => [...prev.slice(-49), { id: `${Date.now()}-${Math.random()}`, severity, message, detail, timestamp: Date.now() }]);
   }, []);
@@ -570,6 +633,7 @@ export default function App() {
 
   return (
     <>
+    <Toaster position="bottom-right" duration={3000} />
     {/* Wakeup overlay — sits above everything, auto-dismisses when engine is ready */}
     <ServerWakeupOverlay stage={wakeupStage} />
     <div className="h-screen w-screen flex flex-col" style={{ backgroundColor: "#FFFFFF" }}>
@@ -600,7 +664,7 @@ export default function App() {
           showAgentDecisions={showAgentDecisions}
           onToggleAgentDecisions={() => setShowAgentDecisions(!showAgentDecisions)}
           layerMode={layerMode}
-          onLayerModeChange={setLayerMode}
+          onLayerModeChange={mode => setLayerMode(mode as typeof layerMode)}
         />
         <div className="flex-1 flex flex-col overflow-hidden relative">
           <div className="flex-1 relative overflow-hidden">
@@ -613,6 +677,7 @@ export default function App() {
               layerMode={layerMode}
               showTrackLabels={showTrackLabels}
               showTrainNames={showTrainNames}
+              predictedConflicts={predictedConflicts}
             />
           </div>
           <BottomMetricsStrip
@@ -620,6 +685,10 @@ export default function App() {
             agentDecisions={agentDecisions}
             alerts={alerts}
             onClearAlerts={() => setAlerts([])}
+            maintenanceAlerts={maintenanceAlerts}
+            maintenanceLoading={maintenanceLoading}
+            predictedConflicts={predictedConflicts}
+            predictionsLoading={predictionsLoading}
             selectedTrain={selectedTrain ? trains[selectedTrain] : null}
             stationNames={Object.fromEntries(Object.entries(STATIONS).map(([k, v]) => [k, v.name]))}
             simTime={simTime}

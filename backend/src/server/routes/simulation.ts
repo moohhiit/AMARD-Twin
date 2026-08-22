@@ -29,7 +29,7 @@ router.post("/resume", (_req, res) => {
 });
 
 router.post("/reset", async (_req, res) => {
-  simulator.stop();
+  await simulator.reset();
   res.json({ status: "reset" });
 });
 

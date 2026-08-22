@@ -8,6 +8,10 @@ export class TrackManager {
   private segmentCache: Map<string, TrackSegment> = new Map();
   private congestionHistory: Map<string, { average_level: number }> = new Map();
 
+  clearOccupancy(): void {
+    this.segmentOccupancy.clear();
+  }
+
   registerTrainOnSegment(trainId: string, segmentId: string): void {
     if (!this.segmentOccupancy.has(segmentId)) {
       this.segmentOccupancy.set(segmentId, new Set());
@@ -61,6 +65,13 @@ export class TrackManager {
           direction: record.get("direction"),
           current_trains: 0,
           congestion_level: 0,
+          weather: {
+            type: "CLEAR", speed_multiplier: 1, risk_level: "LOW",
+            delay_probability: 0, braking_multiplier: 1, visibility_km: 100,
+            description: "Clear skies — full speed",
+          },
+          signal: "GREEN",
+          is_loop_line: false,
         };
         this.segmentCache.set(seg.segment_id, seg);
       }

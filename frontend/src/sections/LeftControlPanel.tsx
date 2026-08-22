@@ -4,6 +4,7 @@ import {
   TrendingUp, TrendingDown, Minus, MapPin, Timer,
 } from "lucide-react";
 import type { TrainState } from "../App";
+import ScenarioPanel from "./ScenarioPanel";
 
 interface LeftControlPanelProps {
   collapsed:              boolean;
@@ -189,7 +190,7 @@ function TrainDetailCard({ train }: { train: TrainState }) {
 }
 
 export default function LeftControlPanel({
-  collapsed, onToggleCollapse, trains,
+  collapsed, onToggleCollapse, trains, tracks,
   selectedTrain, onSelectTrain,
   simSpeed, onSpeedChange,
   simStartTime, onStartTimeChange,
@@ -199,9 +200,48 @@ export default function LeftControlPanel({
   showAgentDecisions, onToggleAgentDecisions,
 }: LeftControlPanelProps) {
   const [trainListExpanded, setTrainListExpanded] = useState(true);
+  const [showScenarioPanel, setShowScenarioPanel] = useState(false);
+  const [updatingTrain, setUpdatingTrain] = useState<string | null>(null);
   const sortedTrains = [...trains].sort((a, b) => a.train_id.localeCompare(b.train_id));
   const selectedTrainData = selectedTrain ? trains.find(t => t.train_id === selectedTrain) : null;
   const speedPercent = Math.min(100, (simSpeed / 50) * 100);
+
+  const updateTrainSpeed = async (train: TrainState, change: number) => {
+    const speed_kmh = Math.max(0, Math.min(train.max_speed_kmh + change, 300));
+    if (speed_kmh === train.max_speed_kmh) return;
+
+    setUpdatingTrain(`${train.train_id}-speed`);
+    try {
+      const response = await fetch(`/api/v1/trains/${encodeURIComponent(train.train_id)}/speed`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speed_kmh }),
+      });
+      if (!response.ok) throw new Error("Unable to update train speed");
+    } catch {
+      // The next dashboard refresh will retain the last confirmed train state.
+    } finally {
+      setUpdatingTrain(null);
+    }
+  };
+
+  const updateTrainStatus = async (train: TrainState, status: string) => {
+    if (status === train.status) return;
+
+    setUpdatingTrain(`${train.train_id}-status`);
+    try {
+      const response = await fetch(`/api/v1/trains/${encodeURIComponent(train.train_id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) throw new Error("Unable to update train status");
+    } catch {
+      // The next dashboard refresh will retain the last confirmed train state.
+    } finally {
+      setUpdatingTrain(null);
+    }
+  };
 
   if (collapsed) {
     return (
@@ -236,6 +276,16 @@ export default function LeftControlPanel({
             style={{ backgroundColor: "#FFFFFF", border: "1px solid #0891B2", color: "#0891B2" }}>
             {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
             {isPaused ? "Resume Engine" : "Pause Engine"}
+          </button>
+        </div>
+
+        {/* ── What-if Scenario ── */}
+        <div className="panel-card space-y-2">
+          <h3 className="font-display text-xs font-semibold uppercase tracking-wider" style={{ color: "#6B7280" }}>What-if Analysis</h3>
+          <button type="button" onClick={() => setShowScenarioPanel(true)}
+            className="w-full py-2 px-3 rounded-md text-xs font-medium transition-all"
+            style={{ backgroundColor: "#FFFFFF", border: "1px solid #7C3AED", color: "#7C3AED" }}>
+            Open Scenario Panel
           </button>
         </div>
 
@@ -340,21 +390,22 @@ export default function LeftControlPanel({
           {trainListExpanded && (
             <div className="space-y-1 max-h-64 overflow-y-auto">
               {sortedTrains.map(train => (
-                <button key={train.train_id}
-                  onClick={() => onSelectTrain(selectedTrain === train.train_id ? null : train.train_id)}
+                <div key={train.train_id}
                   className="w-full text-left px-2 py-2 rounded-md transition-colors"
                   style={{
                     backgroundColor: selectedTrain === train.train_id ? "#FFFFFF" : "transparent",
                     border: selectedTrain === train.train_id ? "1px solid #E2E5EB" : "1px solid transparent",
                   }}>
-                  <div className="flex items-center gap-2 mb-1">
+                  <button type="button"
+                    onClick={() => onSelectTrain(selectedTrain === train.train_id ? null : train.train_id)}
+                    className="w-full flex items-center gap-2 mb-1 text-left">
                     <div className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: train.color, boxShadow: `0 0 4px ${train.color}` }} />
                     <span className="font-mono-custom text-xs font-medium" style={{ color: "#0F172A", flex: 1 }}>
                       {train.train_id}
                     </span>
                     <StatusBadge status={train.status} delay={train.delay_minutes} />
-                  </div>
+                  </button>
 
                   {/* Speed + delay row */}
                   <div className="flex items-center gap-2 ml-4">
@@ -396,13 +447,53 @@ export default function LeftControlPanel({
                       </div>
                     </div>
                   )}
-                </button>
+
+                  {/* Train controls */}
+                  <div className="flex items-center gap-2 ml-4 mt-2" onClick={event => event.stopPropagation()}>
+                    <div className="flex items-center rounded-md overflow-hidden" style={{ border: "1px solid #E2E5EB", background: "#FFFFFF" }}>
+                      <button type="button"
+                        aria-label={`Decrease ${train.train_id} maximum speed`}
+                        disabled={updatingTrain !== null || train.max_speed_kmh <= 0}
+                        onClick={() => void updateTrainSpeed(train, -10)}
+                        className="px-1.5 py-1 text-xs font-semibold disabled:opacity-50"
+                        style={{ color: "#0891B2", borderRight: "1px solid #E2E5EB" }}>
+                        −
+                      </button>
+                      <span className="font-mono-custom" style={{ minWidth: 42, textAlign: "center", color: "#0F172A", fontSize: 10 }}>
+                        {train.max_speed_kmh}
+                      </span>
+                      <button type="button"
+                        aria-label={`Increase ${train.train_id} maximum speed`}
+                        disabled={updatingTrain !== null || train.max_speed_kmh >= 300}
+                        onClick={() => void updateTrainSpeed(train, 10)}
+                        className="px-1.5 py-1 text-xs font-semibold disabled:opacity-50"
+                        style={{ color: "#0891B2", borderLeft: "1px solid #E2E5EB" }}>
+                        +
+                      </button>
+                    </div>
+                    <span style={{ color: "#6B7280", fontSize: 9 }}>max km/h</span>
+                    <select
+                      aria-label={`${train.train_id} status`}
+                      value={train.status}
+                      disabled={updatingTrain !== null}
+                      onChange={event => void updateTrainStatus(train, event.target.value)}
+                      className="ml-auto rounded-md px-1.5 py-1 text-[10px] font-mono-custom disabled:opacity-50"
+                      style={{ background: "#FFFFFF", border: "1px solid #E2E5EB", color: "#0F172A", outline: "none" }}>
+                      {["RUNNING", "WAITING", "BRAKING", "STOPPED", "REROUTING", "ARRIVED"].map(status => (
+                        <option key={status} value={status}>{status}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               ))}
             </div>
           )}
         </div>
 
       </div>
+      {showScenarioPanel && (
+        <ScenarioPanel tracks={tracks} onClose={() => setShowScenarioPanel(false)} />
+      )}
     </div>
   );
 }
