@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 interface TrackSegment {
   segment_id: string;
@@ -16,9 +17,9 @@ interface ScenarioPanelProps {
   onClose: () => void;
 }
 
-function conflictsValue(conflicts: unknown) {
+function conflictsValue(conflicts: unknown): number | string {
   if (Array.isArray(conflicts)) return conflicts.length;
-  return conflicts ?? "—";
+  return typeof conflicts === "number" || typeof conflicts === "string" ? conflicts : "—";
 }
 
 export default function ScenarioPanel({ tracks, onClose }: ScenarioPanelProps) {
@@ -49,20 +50,21 @@ export default function ScenarioPanel({ tracks, onClose }: ScenarioPanelProps) {
       setResult(await response.json());
     } catch {
       setError("Scenario could not be completed. Please try again.");
+      toast.error("Couldn't run scenario — please try again.", { id: "scenario-load-error" });
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ backgroundColor: "rgba(15,23,42,0.35)", zIndex: 50 }}>
-      <div className="panel-card w-full" style={{ maxWidth: 440, backgroundColor: "#F7F8FA", boxShadow: "0 16px 40px rgba(15,23,42,0.2)" }}>
-        <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-          <div>
+    <div className="fixed inset-0 flex items-center justify-center p-3" style={{ backgroundColor: "rgba(15,23,42,0.35)", zIndex: 50 }}>
+      <div className="panel-card w-full" style={{ maxWidth: 440, maxHeight: "calc(100vh - 24px)", overflowY: "auto", backgroundColor: "#F7F8FA", boxShadow: "0 16px 40px rgba(15,23,42,0.2)" }}>
+        <div className="flex items-start justify-between gap-3" style={{ marginBottom: 14 }}>
+          <div style={{ minWidth: 0 }}>
             <h2 className="font-display text-sm font-semibold" style={{ color: "#0F172A" }}>What-if Scenario</h2>
             <p style={{ color: "#6B7280", fontSize: 10, marginTop: 2 }}>Test a track status change without affecting the live simulation.</p>
           </div>
-          <button type="button" onClick={onClose} className="px-2 py-1 rounded-md text-xs transition-colors hover:bg-black/5" style={{ color: "#6B7280" }}>
+          <button type="button" onClick={onClose} className="px-2 py-1 rounded-md text-xs transition-colors hover:bg-black/5 shrink-0" style={{ color: "#6B7280" }}>
             Close
           </button>
         </div>

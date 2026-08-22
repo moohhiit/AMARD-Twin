@@ -1,6 +1,6 @@
 import { Activity, Sparkles, AlertTriangle, Info, XCircle, X, History, ChevronRight } from "lucide-react";
 import { useRef, useEffect, useState } from "react";
-import type { AgentDecision, AlertEvent, PredictedConflict, TrainState } from "../App";
+import type { AgentDecision, AlertEvent, MaintenanceAlert, PredictedConflict, TrainState } from "../App";
 import StationTimeline from "./StationTimeline";
 
 interface BottomMetricsStripProps {
@@ -8,17 +8,31 @@ interface BottomMetricsStripProps {
   agentDecisions:   AgentDecision[];
   alerts:           AlertEvent[];
   onClearAlerts:    () => void;
+  maintenanceAlerts: MaintenanceAlert[];
+  maintenanceLoading: boolean;
   predictedConflicts: PredictedConflict[];
+  predictionsLoading: boolean;
   // NEW
   selectedTrain?:   TrainState | null;
   stationNames?:    Record<string, string>;
   simTime?:         string;
 }
 
-type Tab = "telemetry" | "agents" | "alerts" | "predicted" | "timeline";
+type Tab = "telemetry" | "agents" | "alerts" | "maintenance" | "predicted" | "timeline";
+
+function LoadingState({ label }: { label: string }) {
+  return (
+    <div className="h-full flex items-center gap-2 px-4 text-xs" style={{ color: "#9CA3AF" }}>
+      <div className="w-3 h-3 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "#E2E5EB", borderTopColor: "#6B7280" }} />
+      {label}
+    </div>
+  );
+}
 
 export default function BottomMetricsStrip({
-  telemetry, agentDecisions, alerts, onClearAlerts, predictedConflicts,
+  telemetry, agentDecisions, alerts, onClearAlerts,
+  maintenanceAlerts, maintenanceLoading,
+  predictedConflicts, predictionsLoading,
   selectedTrain, stationNames = {}, simTime = "00:00",
 }: BottomMetricsStripProps) {
   const [activeTab, setActiveTab] = useState<Tab>("telemetry");
@@ -50,6 +64,7 @@ export default function BottomMetricsStrip({
     { id: "telemetry", label: "Live Telemetry" },
     { id: "agents",    label: "AI Agents",  badge: agentDecisions.length > 0 ? agentDecisions.length : undefined },
     { id: "alerts",    label: "Alerts",     badge: criticalCount || warnCount || undefined, color: criticalCount > 0 ? "#DC2626" : "#D97706" },
+    { id: "maintenance", label: "Maintenance", badge: maintenanceAlerts.length || undefined, color: "#D97706" },
     { id: "predicted", label: "Predicted",  badge: predictedConflicts.length || undefined, color: predictedConflicts.some(c => c.risk_level === "HIGH") ? "#DC2626" : "#D97706" },
     { id: "timeline",  label: "Timeline",   badge: selectedTrain ? 1 : undefined, color: selectedTrain?.color },
   ];
@@ -73,6 +88,7 @@ export default function BottomMetricsStrip({
             {tab.id === "telemetry" && <Activity className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#059669" : "#6B7280" }} />}
             {tab.id === "agents"    && <Sparkles  className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#DB2777" : "#6B7280" }} />}
             {tab.id === "alerts"    && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#D97706" : "#6B7280" }} />}
+            {tab.id === "maintenance" && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#D97706" : "#6B7280" }} />}
             {tab.id === "predicted" && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (tab.color ?? "#D97706") : "#6B7280" }} />}
             {tab.id === "timeline"  && <History   className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (selectedTrain?.color ?? "#7C3AED") : "#6B7280" }} />}
             {tab.label}
@@ -175,13 +191,36 @@ export default function BottomMetricsStrip({
           </div>
         )}
 
+        {/* ── MAINTENANCE ── */}
+        {activeTab === "maintenance" && (
+          <div className="h-full overflow-y-auto px-4 py-2 space-y-2">
+            {maintenanceLoading ? (
+              <LoadingState label="Loading maintenance alerts..." />
+            ) : maintenanceAlerts.length === 0 ? (
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>No maintenance alerts...</span>
+            ) : maintenanceAlerts.slice(-15).reverse().map((alert, i) => (
+              <div key={`${alert.train_id}-${i}`} className="pl-3 py-1.5" style={{ borderLeft: "2px solid #D97706" }}>
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span style={{ color: "#D97706" }}><AlertTriangle className="w-3 h-3" /></span>
+                  <span style={{ color: "#D97706", fontSize: 9, fontWeight: 700, textTransform: "uppercase", fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.5px" }}>
+                    {alert.wear_level} wear
+                  </span>
+                </div>
+                <div style={{ color: "#0F172A", fontSize: 10, fontWeight: 500 }}>Train {alert.train_id}</div>
+                <div style={{ color: "#6B7280", fontSize: 9 }}>{alert.message}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* ── PREDICTED CONFLICTS ── */}
         {activeTab === "predicted" && (
           <div className="h-full overflow-y-auto px-4 py-2 space-y-2">
-            {predictedConflicts.length === 0 && (
-              <span className="text-xs" style={{ color: "#9CA3AF" }}>No predicted conflicts...</span>
-            )}
-            {predictedConflicts.slice(-15).reverse().map((conflict, i) => {
+            {predictionsLoading ? (
+              <LoadingState label="Loading predicted conflicts..." />
+            ) : predictedConflicts.length === 0 ? (
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>No conflicts predicted right now</span>
+            ) : predictedConflicts.slice(-15).reverse().map((conflict, i) => {
               const color = conflict.risk_level === "HIGH" ? "#DC2626" : "#D97706";
               return (
                 <div key={`${conflict.segment_id}-${i}`} className="pl-3 py-1.5" style={{ borderLeft: `2px solid ${color}` }}>
