@@ -37,22 +37,22 @@ const SPEED_PRESETS = [0.5, 1, 5, 10, 20, 50] as const;
 
 function DelayBadge({ minutes }: { minutes: number }) {
   if (minutes > 5) return (
-    <span style={{ background: "rgba(239,68,68,0.15)", color: "#EF4444", border: "1px solid rgba(239,68,68,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px", letterSpacing: "0.3px" }}>
+    <span style={{ background: "rgba(220,38,38,0.15)", color: "#DC2626", border: "1px solid rgba(220,38,38,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px", letterSpacing: "0.3px" }}>
       +{minutes.toFixed(0)}m LATE
     </span>
   );
   if (minutes > 1) return (
-    <span style={{ background: "rgba(245,158,11,0.15)", color: "#F59E0B", border: "1px solid rgba(245,158,11,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px" }}>
+    <span style={{ background: "rgba(217,119,6,0.15)", color: "#D97706", border: "1px solid rgba(217,119,6,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px" }}>
       +{minutes.toFixed(0)}m
     </span>
   );
   if (minutes < -1) return (
-    <span style={{ background: "rgba(16,185,129,0.15)", color: "#10B981", border: "1px solid rgba(16,185,129,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px" }}>
+    <span style={{ background: "rgba(5,150,105,0.15)", color: "#059669", border: "1px solid rgba(5,150,105,0.3)", fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px" }}>
       {minutes.toFixed(0)}m EARLY
     </span>
   );
   return (
-    <span style={{ background: "rgba(16,185,129,0.1)", color: "#10B981", border: "1px solid rgba(16,185,129,0.2)", fontSize: 9, fontWeight: 600, borderRadius: 4, padding: "1px 5px" }}>
+    <span style={{ background: "rgba(5,150,105,0.1)", color: "#059669", border: "1px solid rgba(5,150,105,0.2)", fontSize: 9, fontWeight: 600, borderRadius: 4, padding: "1px 5px" }}>
       ON TIME
     </span>
   );
@@ -60,12 +60,12 @@ function DelayBadge({ minutes }: { minutes: number }) {
 
 function StatusBadge({ status, delay }: { status: string; delay: number }) {
   const isDelayed = status === "RUNNING" && delay > 2;
-  const cfg = isDelayed ? { bg: "rgba(245,158,11,0.15)", color: "#F59E0B", label: "DELAYED" }
-    : status === "RUNNING"   ? { bg: "rgba(16,185,129,0.15)",  color: "#10B981", label: "RUNNING" }
-    : status === "REROUTING" ? { bg: "rgba(244,114,182,0.15)", color: "#F472B6", label: "REROUTING" }
-    : status === "BRAKING"   ? { bg: "rgba(239,68,68,0.15)",   color: "#EF4444", label: "BRAKING" }
-    : status === "WAITING"   ? { bg: "rgba(107,114,128,0.15)", color: "#9CA3AF", label: "WAITING" }
-    : status === "STOPPED"   ? { bg: "rgba(239,68,68,0.15)",   color: "#EF4444", label: "STOPPED" }
+  const cfg = isDelayed ? { bg: "rgba(217,119,6,0.15)", color: "#D97706", label: "DELAYED" }
+    : status === "RUNNING"   ? { bg: "rgba(5,150,105,0.15)",  color: "#059669", label: "RUNNING" }
+    : status === "REROUTING" ? { bg: "rgba(219,39,119,0.15)", color: "#DB2777", label: "REROUTING" }
+    : status === "BRAKING"   ? { bg: "rgba(220,38,38,0.15)",   color: "#DC2626", label: "BRAKING" }
+    : status === "WAITING"   ? { bg: "rgba(107,114,128,0.15)", color: "#6B7280", label: "WAITING" }
+    : status === "STOPPED"   ? { bg: "rgba(220,38,38,0.15)",   color: "#DC2626", label: "STOPPED" }
     :                          { bg: "rgba(107,114,128,0.15)", color: "#6B7280",  label: status };
   return (
     <span style={{ background: cfg.bg, color: cfg.color, fontSize: 9, fontWeight: 700, borderRadius: 4, padding: "1px 5px", letterSpacing: "0.3px" }}>
@@ -81,7 +81,7 @@ function TrainDetailCard({ train }: { train: TrainState }) {
     : null;
 
   return (
-    <div style={{ background: "#0F1829", border: "1px solid #1E2A45", borderRadius: 8, padding: "10px 12px", marginTop: 8, marginBottom: 4 }}>
+    <div style={{ background: "#F7F8FA", border: "1px solid #E2E5EB", borderRadius: 8, padding: "10px 12px", marginTop: 8, marginBottom: 4 }}>
       {/* Train name & type */}
       <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
         <div>
@@ -98,7 +98,7 @@ function TrainDetailCard({ train }: { train: TrainState }) {
       {/* Speed */}
       <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
         <span style={{ color: "#6B7280", fontSize: 10 }}>Speed</span>
-        <span className="font-mono-custom" style={{ color: "#E5E7EB", fontSize: 11, fontWeight: 600 }}>
+        <span className="font-mono-custom" style={{ color: "#0F172A", fontSize: 11, fontWeight: 600 }}>
           {train.current_speed_kmh} <span style={{ color: "#6B7280", fontSize: 9 }}>km/h</span>
         </span>
       </div>
@@ -107,11 +107,11 @@ function TrainDetailCard({ train }: { train: TrainState }) {
       <div style={{ marginBottom: 8 }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 3 }}>
           <span style={{ color: "#6B7280", fontSize: 10 }}>Route Progress</span>
-          <span className="font-mono-custom" style={{ color: "#E5E7EB", fontSize: 10 }}>
+          <span className="font-mono-custom" style={{ color: "#0F172A", fontSize: 10 }}>
             {progress.toFixed(0)}%
           </span>
         </div>
-        <div style={{ height: 4, background: "#1E2A45", borderRadius: 2, overflow: "hidden" }}>
+        <div style={{ height: 4, background: "#E2E5EB", borderRadius: 2, overflow: "hidden" }}>
           <div style={{
             height: "100%", width: `${progress}%`,
             background: `linear-gradient(90deg, ${train.color}, ${train.color}aa)`,
@@ -122,9 +122,9 @@ function TrainDetailCard({ train }: { train: TrainState }) {
 
       {/* Next Station & ETA */}
       <div className="flex items-center gap-1.5" style={{ marginBottom: 5 }}>
-        <MapPin className="w-3 h-3" style={{ color: "#8B5CF6", flexShrink: 0 }} />
-        <span style={{ color: "#9CA3AF", fontSize: 10 }}>Next:</span>
-        <span className="font-mono-custom" style={{ color: "#E5E7EB", fontSize: 10, fontWeight: 600 }}>
+        <MapPin className="w-3 h-3" style={{ color: "#7C3AED", flexShrink: 0 }} />
+        <span style={{ color: "#6B7280", fontSize: 10 }}>Next:</span>
+        <span className="font-mono-custom" style={{ color: "#0F172A", fontSize: 10, fontWeight: 600 }}>
           {train.next_station || "—"}
         </span>
         {train.distance_to_next_km > 0 && (
@@ -137,9 +137,9 @@ function TrainDetailCard({ train }: { train: TrainState }) {
       {/* ETA */}
       {eta !== null && (
         <div className="flex items-center gap-1.5" style={{ marginBottom: 5 }}>
-          <Timer className="w-3 h-3" style={{ color: "#00E5FF", flexShrink: 0 }} />
-          <span style={{ color: "#9CA3AF", fontSize: 10 }}>ETA:</span>
-          <span className="font-mono-custom" style={{ color: "#00E5FF", fontSize: 10, fontWeight: 600 }}>
+          <Timer className="w-3 h-3" style={{ color: "#0891B2", flexShrink: 0 }} />
+          <span style={{ color: "#6B7280", fontSize: 10 }}>ETA:</span>
+          <span className="font-mono-custom" style={{ color: "#0891B2", fontSize: 10, fontWeight: 600 }}>
             {eta < 1 ? "< 1 min" : `${eta} min`}
           </span>
         </div>
@@ -148,7 +148,7 @@ function TrainDetailCard({ train }: { train: TrainState }) {
       {/* Segment */}
       <div className="flex items-center gap-1.5" style={{ marginBottom: 5 }}>
         <span style={{ color: "#6B7280", fontSize: 10 }}>Segment:</span>
-        <span className="font-mono-custom" style={{ color: "#9CA3AF", fontSize: 10 }}>
+        <span className="font-mono-custom" style={{ color: "#6B7280", fontSize: 10 }}>
           {train.current_segment || "—"}
         </span>
       </div>
@@ -158,18 +158,18 @@ function TrainDetailCard({ train }: { train: TrainState }) {
         <div className="flex items-center gap-1">
           <span style={{
             width: 7, height: 7, borderRadius: "50%", display: "inline-block",
-            background: train.signal === "GREEN" ? "#10B981" : train.signal === "YELLOW" ? "#F59E0B" : "#EF4444",
-            boxShadow: `0 0 4px ${train.signal === "GREEN" ? "#10B981" : train.signal === "YELLOW" ? "#F59E0B" : "#EF4444"}`,
+            background: train.signal === "GREEN" ? "#059669" : train.signal === "YELLOW" ? "#D97706" : "#DC2626",
+            boxShadow: `0 0 4px ${train.signal === "GREEN" ? "#059669" : train.signal === "YELLOW" ? "#D97706" : "#DC2626"}`,
           }} />
           <span style={{ color: "#6B7280", fontSize: 9 }}>{train.signal}</span>
         </div>
         {train.weather !== "CLEAR" && (
-          <span style={{ color: "#F59E0B", fontSize: 9, background: "rgba(245,158,11,0.1)", padding: "1px 5px", borderRadius: 3 }}>
+          <span style={{ color: "#D97706", fontSize: 9, background: "rgba(217,119,6,0.1)", padding: "1px 5px", borderRadius: 3 }}>
             {train.weather}
           </span>
         )}
         {train.on_loop_line && (
-          <span style={{ color: "#8B5CF6", fontSize: 9, background: "rgba(139,92,246,0.1)", padding: "1px 5px", borderRadius: 3 }}>
+          <span style={{ color: "#7C3AED", fontSize: 9, background: "rgba(124,58,237,0.1)", padding: "1px 5px", borderRadius: 3 }}>
             LOOP
           </span>
         )}
@@ -178,7 +178,7 @@ function TrainDetailCard({ train }: { train: TrainState }) {
       {/* Platform */}
       {train.assigned_platform && (
         <div style={{ marginTop: 5, color: "#6B7280", fontSize: 10 }}>
-          Platform: <span className="font-mono-custom" style={{ color: "#E5E7EB" }}>#{train.assigned_platform}</span>
+          Platform: <span className="font-mono-custom" style={{ color: "#0F172A" }}>#{train.assigned_platform}</span>
           {train.current_station && (
             <span style={{ color: "#6B7280" }}> @ {train.current_station}</span>
           )}
@@ -206,8 +206,8 @@ export default function LeftControlPanel({
   if (collapsed) {
     return (
       <div className="flex flex-col items-center py-3 gap-4 shrink-0"
-        style={{ width: 48, borderRight: "1px solid #1E2A45", backgroundColor: "#111827" }}>
-        <button onClick={onToggleCollapse} className="p-1.5 rounded-md hover:bg-white/5 transition-colors">
+        style={{ width: 48, borderRight: "1px solid #E2E5EB", backgroundColor: "#F7F8FA" }}>
+        <button onClick={onToggleCollapse} className="p-1.5 rounded-md hover:bg-black/5 transition-colors">
           <PanelLeft className="w-4 h-4" style={{ color: "#6B7280" }} />
         </button>
       </div>
@@ -216,12 +216,12 @@ export default function LeftControlPanel({
 
   return (
     <div className="flex flex-col shrink-0 overflow-y-auto"
-      style={{ width: 280, borderRight: "1px solid #1E2A45", backgroundColor: "#111827" }}>
+      style={{ width: 280, borderRight: "1px solid #E2E5EB", backgroundColor: "#F7F8FA" }}>
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid #1E2A45" }}>
-        <span className="font-display text-sm font-semibold" style={{ color: "#E5E7EB" }}>Controls</span>
-        <button onClick={onToggleCollapse} className="p-1.5 rounded-md hover:bg-white/5 transition-colors">
+      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid #E2E5EB" }}>
+        <span className="font-display text-sm font-semibold" style={{ color: "#0F172A" }}>Controls</span>
+        <button onClick={onToggleCollapse} className="p-1.5 rounded-md hover:bg-black/5 transition-colors">
           <PanelLeft className="w-4 h-4" style={{ color: "#6B7280" }} />
         </button>
       </div>
@@ -233,7 +233,7 @@ export default function LeftControlPanel({
           <h3 className="font-display text-xs font-semibold uppercase tracking-wider" style={{ color: "#6B7280" }}>Simulation</h3>
           <button onClick={onPauseResume}
             className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-medium transition-all"
-            style={{ backgroundColor: "#1A2236", border: "1px solid #00E5FF", color: "#00E5FF" }}>
+            style={{ backgroundColor: "#FFFFFF", border: "1px solid #0891B2", color: "#0891B2" }}>
             {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
             {isPaused ? "Resume Engine" : "Pause Engine"}
           </button>
@@ -245,20 +245,20 @@ export default function LeftControlPanel({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs" style={{ color: "#9CA3AF" }}>Start Time</span>
+              <span className="text-xs" style={{ color: "#6B7280" }}>Start Time</span>
               <Clock className="w-3 h-3" style={{ color: "#6B7280" }} />
             </div>
             <input type="time" value={simStartTime} onChange={e => onStartTimeChange(e.target.value)}
               className="w-full text-xs px-2 py-1.5 rounded-md font-mono-custom"
-              style={{ backgroundColor: "#1A2236", border: "1px solid #1E2A45", color: "#E5E7EB", outline: "none" }} />
+              style={{ backgroundColor: "#FFFFFF", border: "1px solid #E2E5EB", color: "#0F172A", outline: "none" }} />
             <p className="text-[10px]" style={{ color: "#4B5563" }}>Jump sim clock to this time</p>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs" style={{ color: "#9CA3AF" }}>Speed</span>
+              <span className="text-xs" style={{ color: "#6B7280" }}>Speed</span>
               <span className="font-mono-custom text-xs font-semibold px-1.5 py-0.5 rounded"
-                style={{ backgroundColor: "#1A2236", color: simSpeed >= 20 ? "#F59E0B" : simSpeed >= 10 ? "#F472B6" : "#00E5FF" }}>
+                style={{ backgroundColor: "#FFFFFF", color: simSpeed >= 20 ? "#D97706" : simSpeed >= 10 ? "#DB2777" : "#0891B2" }}>
                 {simSpeed < 1 ? `${simSpeed.toFixed(1)}×` : `${Math.round(simSpeed)}×`}
                 {simSpeed >= 20 && " 🚀"}
               </span>
@@ -266,8 +266,8 @@ export default function LeftControlPanel({
             <input type="range" min={0.1} max={50} step={0.1} value={simSpeed}
               onChange={e => onSpeedChange(parseFloat(e.target.value))}
               className="w-full h-1 rounded-full appearance-none cursor-pointer"
-              style={{ background: `linear-gradient(to right, #00E5FF 0%, #00E5FF ${speedPercent}%, #1E2A45 ${speedPercent}%, #1E2A45 100%)` }} />
-            <div className="flex justify-between text-[9px]" style={{ color: "#374151" }}>
+              style={{ background: `linear-gradient(to right, #0891B2 0%, #0891B2 ${speedPercent}%, #E2E5EB ${speedPercent}%, #E2E5EB 100%)` }} />
+            <div className="flex justify-between text-[9px]" style={{ color: "#9CA3AF" }}>
               <span>0.1×</span><span>Slow</span><span>Normal</span><span>Fast</span><span>50×</span>
             </div>
             <div className="grid grid-cols-6 gap-1">
@@ -277,9 +277,9 @@ export default function LeftControlPanel({
                   <button key={preset} onClick={() => onSpeedChange(preset)}
                     className="py-0.5 text-[10px] rounded font-mono-custom font-semibold transition-all"
                     style={{
-                      backgroundColor: isActive ? "rgba(0,229,255,0.15)" : "#1A2236",
-                      border: `1px solid ${isActive ? "#00E5FF" : "#1E2A45"}`,
-                      color: isActive ? "#00E5FF" : "#6B7280",
+                      backgroundColor: isActive ? "rgba(8,145,178,0.15)" : "#FFFFFF",
+                      border: `1px solid ${isActive ? "#0891B2" : "#E2E5EB"}`,
+                      color: isActive ? "#0891B2" : "#6B7280",
                     }}>
                     {preset}×
                   </button>
@@ -287,7 +287,7 @@ export default function LeftControlPanel({
               })}
             </div>
             {simSpeed >= 20 && (
-              <p className="text-[10px] px-1.5 py-1 rounded" style={{ backgroundColor: "rgba(245,158,11,0.08)", color: "#F59E0B" }}>
+              <p className="text-[10px] px-1.5 py-1 rounded" style={{ backgroundColor: "rgba(217,119,6,0.08)", color: "#D97706" }}>
                 ⚡ Ultra-fast mode active
               </p>
             )}
@@ -303,9 +303,9 @@ export default function LeftControlPanel({
             { label: "Agent Decisions", value: showAgentDecisions, onChange: onToggleAgentDecisions },
           ].map(toggle => (
             <label key={toggle.label} className="flex items-center justify-between cursor-pointer py-1">
-              <span className="text-xs" style={{ color: "#E5E7EB" }}>{toggle.label}</span>
+              <span className="text-xs" style={{ color: "#0F172A" }}>{toggle.label}</span>
               <div className="w-8 h-4 rounded-full relative transition-colors"
-                style={{ backgroundColor: toggle.value ? "#00E5FF" : "#1E2A45" }}
+                style={{ backgroundColor: toggle.value ? "#0891B2" : "#E2E5EB" }}
                 onClick={toggle.onChange}>
                 <div className="absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform"
                   style={{ transform: toggle.value ? "translateX(16px)" : "translateX(2px)" }} />
@@ -344,13 +344,13 @@ export default function LeftControlPanel({
                   onClick={() => onSelectTrain(selectedTrain === train.train_id ? null : train.train_id)}
                   className="w-full text-left px-2 py-2 rounded-md transition-colors"
                   style={{
-                    backgroundColor: selectedTrain === train.train_id ? "#1A2236" : "transparent",
-                    border: selectedTrain === train.train_id ? "1px solid #1E2A45" : "1px solid transparent",
+                    backgroundColor: selectedTrain === train.train_id ? "#FFFFFF" : "transparent",
+                    border: selectedTrain === train.train_id ? "1px solid #E2E5EB" : "1px solid transparent",
                   }}>
                   <div className="flex items-center gap-2 mb-1">
                     <div className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: train.color, boxShadow: `0 0 4px ${train.color}` }} />
-                    <span className="font-mono-custom text-xs font-medium" style={{ color: "#E5E7EB", flex: 1 }}>
+                    <span className="font-mono-custom text-xs font-medium" style={{ color: "#0F172A", flex: 1 }}>
                       {train.train_id}
                     </span>
                     <StatusBadge status={train.status} delay={train.delay_minutes} />
@@ -363,19 +363,19 @@ export default function LeftControlPanel({
                     </span>
                     {/* delay indicator icon */}
                     {train.delay_minutes > 2 && (
-                      <span className="flex items-center gap-0.5" style={{ color: "#F59E0B", fontSize: 10 }}>
+                      <span className="flex items-center gap-0.5" style={{ color: "#D97706", fontSize: 10 }}>
                         <TrendingUp className="w-2.5 h-2.5" />
                         +{train.delay_minutes.toFixed(0)}m
                       </span>
                     )}
                     {train.delay_minutes < -1 && (
-                      <span className="flex items-center gap-0.5" style={{ color: "#10B981", fontSize: 10 }}>
+                      <span className="flex items-center gap-0.5" style={{ color: "#059669", fontSize: 10 }}>
                         <TrendingDown className="w-2.5 h-2.5" />
                         {train.delay_minutes.toFixed(0)}m
                       </span>
                     )}
                     {Math.abs(train.delay_minutes) <= 1 && (
-                      <span className="flex items-center gap-0.5" style={{ color: "#10B981", fontSize: 10 }}>
+                      <span className="flex items-center gap-0.5" style={{ color: "#059669", fontSize: 10 }}>
                         <Minus className="w-2.5 h-2.5" />
                         On time
                       </span>
@@ -385,7 +385,7 @@ export default function LeftControlPanel({
                   {/* Progress bar */}
                   {train.position && (
                     <div className="ml-4 mt-1">
-                      <div style={{ height: 2, background: "#1E2A45", borderRadius: 1, overflow: "hidden" }}>
+                      <div style={{ height: 2, background: "#E2E5EB", borderRadius: 1, overflow: "hidden" }}>
                         <div style={{
                           height: "100%",
                           width: `${train.position.progress_percent ?? 0}%`,

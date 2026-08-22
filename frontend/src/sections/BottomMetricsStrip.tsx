@@ -38,7 +38,7 @@ export default function BottomMetricsStrip({
   const warnCount     = alerts.filter(a => a.severity === "WARNING").length;
 
   const severityColor = (s: string) =>
-    s === "CRITICAL" ? "#EF4444" : s === "WARNING" ? "#F59E0B" : "#00E5FF";
+    s === "CRITICAL" ? "#DC2626" : s === "WARNING" ? "#D97706" : "#0891B2";
 
   const severityIcon = (s: string) =>
     s === "CRITICAL" ? <XCircle className="w-3 h-3" />
@@ -48,37 +48,37 @@ export default function BottomMetricsStrip({
   const TABS: { id: Tab; label: string; badge?: number; color?: string }[] = [
     { id: "telemetry", label: "Live Telemetry" },
     { id: "agents",    label: "AI Agents",  badge: agentDecisions.length > 0 ? agentDecisions.length : undefined },
-    { id: "alerts",    label: "Alerts",     badge: criticalCount || warnCount || undefined, color: criticalCount > 0 ? "#EF4444" : "#F59E0B" },
+    { id: "alerts",    label: "Alerts",     badge: criticalCount || warnCount || undefined, color: criticalCount > 0 ? "#DC2626" : "#D97706" },
     { id: "timeline",  label: "Timeline",   badge: selectedTrain ? 1 : undefined, color: selectedTrain?.color },
   ];
 
   return (
-    <div className="flex flex-col shrink-0" style={{ height: 220, borderTop: "1px solid #1E2A45" }}>
+    <div className="flex flex-col shrink-0" style={{ height: 220, borderTop: "1px solid #E2E5EB" }}>
 
       {/* Tab Bar */}
-      <div className="flex items-center shrink-0" style={{ borderBottom: "1px solid #1E2A45", backgroundColor: "#0D1421" }}>
+      <div className="flex items-center shrink-0" style={{ borderBottom: "1px solid #E2E5EB", backgroundColor: "#F7F8FA" }}>
         {TABS.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors"
             style={{
-              color: activeTab === tab.id ? "#E5E7EB" : "#6B7280",
-              borderBottom: `2px solid ${activeTab === tab.id ? "#00E5FF" : "transparent"}`,
+              color: activeTab === tab.id ? "#0F172A" : "#6B7280",
+              borderBottom: `2px solid ${activeTab === tab.id ? "#0891B2" : "transparent"}`,
               fontFamily: "Inter, sans-serif",
               position: "relative",
             }}>
-            {tab.id === "telemetry" && <Activity className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#10B981" : "#6B7280" }} />}
-            {tab.id === "agents"    && <Sparkles  className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#F472B6" : "#6B7280" }} />}
-            {tab.id === "alerts"    && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#F59E0B" : "#6B7280" }} />}
-            {tab.id === "timeline"  && <History   className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (selectedTrain?.color ?? "#8B5CF6") : "#6B7280" }} />}
+            {tab.id === "telemetry" && <Activity className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#059669" : "#6B7280" }} />}
+            {tab.id === "agents"    && <Sparkles  className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#DB2777" : "#6B7280" }} />}
+            {tab.id === "alerts"    && <AlertTriangle className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? "#D97706" : "#6B7280" }} />}
+            {tab.id === "timeline"  && <History   className="w-3.5 h-3.5" style={{ color: activeTab === tab.id ? (selectedTrain?.color ?? "#7C3AED") : "#6B7280" }} />}
             {tab.label}
             {tab.badge !== undefined && (
               <span style={{
                 fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, lineHeight: 1.4,
                 background: tab.color ? `${tab.color}20` : "rgba(107,114,128,0.2)",
-                color: tab.color ?? "#9CA3AF",
-                border: `1px solid ${tab.color ? `${tab.color}40` : "#374151"}`,
+                color: tab.color ?? "#6B7280",
+                border: `1px solid ${tab.color ? `${tab.color}40` : "#9CA3AF"}`,
               }}>
                 {tab.id === "timeline" && selectedTrain ? selectedTrain.train_id : tab.badge}
               </span>
@@ -89,8 +89,8 @@ export default function BottomMetricsStrip({
         {/* Clear alerts button — only on alerts tab */}
         {activeTab === "alerts" && alerts.length > 0 && (
           <button onClick={onClearAlerts}
-            className="ml-auto flex items-center gap-1 text-[10px] px-3 py-1.5 rounded transition-colors hover:bg-white/5"
-            style={{ color: "#374151", marginRight: 8 }}>
+            className="ml-auto flex items-center gap-1 text-[10px] px-3 py-1.5 rounded transition-colors hover:bg-black/5"
+            style={{ color: "#9CA3AF", marginRight: 8 }}>
             <X className="w-3 h-3" />Clear
           </button>
         )}
@@ -103,14 +103,14 @@ export default function BottomMetricsStrip({
         {activeTab === "telemetry" && (
           <div ref={telemetryRef} className="h-full overflow-y-auto px-4 py-2 space-y-0.5">
             {telemetry.length === 0 && (
-              <span className="text-xs" style={{ color: "#374151" }}>Waiting for train updates...</span>
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>Waiting for train updates...</span>
             )}
             {telemetry.map((line, i) => (
               <div key={i} className="font-mono-custom text-[10px] leading-4" style={{
-                color: line.includes("SLOW") || line.includes("⚠") ? "#F59E0B"
-                  : line.includes("ARRIVED") ? "#10B981"
-                  : line.includes("[SCHED]") ? "#00E5FF"
-                  : line.includes("[SIGNAL]") ? "#F472B6"
+                color: line.includes("SLOW") || line.includes("⚠") ? "#D97706"
+                  : line.includes("ARRIVED") ? "#059669"
+                  : line.includes("[SCHED]") ? "#0891B2"
+                  : line.includes("[SIGNAL]") ? "#DB2777"
                   : "#6B7280",
               }}>
                 {line}
@@ -123,25 +123,25 @@ export default function BottomMetricsStrip({
         {activeTab === "agents" && (
           <div className="h-full overflow-y-auto px-4 py-2 space-y-2">
             {agentDecisions.length === 0 && (
-              <span className="text-xs" style={{ color: "#374151" }}>No agent decisions yet...</span>
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>No agent decisions yet...</span>
             )}
             {agentDecisions.slice(-10).reverse().map((d, i) => (
               <div key={i} className="pl-3 py-1.5" style={{
-                borderLeft: `2px solid ${d.agent_type === "REROUTING" ? "#F472B6" : "#00E5FF"}`,
+                borderLeft: `2px solid ${d.agent_type === "REROUTING" ? "#DB2777" : "#0891B2"}`,
                 animation: "slideInRight 0.3s cubic-bezier(0.34,1.56,0.64,1)",
               }}>
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <span style={{
-                    color: d.agent_type === "REROUTING" ? "#F472B6" : "#00E5FF",
+                    color: d.agent_type === "REROUTING" ? "#DB2777" : "#0891B2",
                     fontSize: 9, fontWeight: 700, textTransform: "uppercase",
                     fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.5px",
                   }}>
                     {d.agent_type === "REROUTING" ? "Rerouting Agent" : "Platform Agent"}
                   </span>
-                  <ChevronRight className="w-2.5 h-2.5" style={{ color: "#374151" }} />
-                  <span style={{ color: "#374151", fontSize: 9 }}>{new Date(d.timestamp).toLocaleTimeString()}</span>
+                  <ChevronRight className="w-2.5 h-2.5" style={{ color: "#9CA3AF" }} />
+                  <span style={{ color: "#9CA3AF", fontSize: 9 }}>{new Date(d.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <div style={{ color: "#E5E7EB", fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}>
+                <div style={{ color: "#0F172A", fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}>
                   Train {d.train_id}: {d.decision}
                 </div>
                 <div style={{ color: "#6B7280", fontSize: 9 }}>{d.reason}</div>
@@ -154,7 +154,7 @@ export default function BottomMetricsStrip({
         {activeTab === "alerts" && (
           <div className="h-full overflow-y-auto px-4 py-2 space-y-2">
             {alerts.length === 0 && (
-              <span className="text-xs" style={{ color: "#374151" }}>No active alerts...</span>
+              <span className="text-xs" style={{ color: "#9CA3AF" }}>No active alerts...</span>
             )}
             {alerts.slice(-15).reverse().map(alert => (
               <div key={alert.id} className="pl-3 py-1.5" style={{ borderLeft: `2px solid ${severityColor(alert.severity)}` }}>
@@ -163,9 +163,9 @@ export default function BottomMetricsStrip({
                   <span style={{ color: severityColor(alert.severity), fontSize: 9, fontWeight: 700, textTransform: "uppercase", fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.5px" }}>
                     {alert.severity}
                   </span>
-                  <span style={{ color: "#374151", fontSize: 9 }}>{new Date(alert.timestamp).toLocaleTimeString()}</span>
+                  <span style={{ color: "#9CA3AF", fontSize: 9 }}>{new Date(alert.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <div style={{ color: "#E5E7EB", fontSize: 10, fontWeight: 500 }}>{alert.message}</div>
+                <div style={{ color: "#0F172A", fontSize: 10, fontWeight: 500 }}>{alert.message}</div>
                 <div style={{ color: "#6B7280", fontSize: 9 }}>{alert.detail}</div>
               </div>
             ))}

@@ -32,10 +32,10 @@ function parseMinutes(hhmm: string): number {
 }
 
 function delayColor(min: number): string {
-  if (min > 5)  return "#EF4444";
-  if (min > 1)  return "#F59E0B";
-  if (min < -1) return "#10B981";
-  return "#10B981";
+  if (min > 5)  return "#DC2626";
+  if (min > 1)  return "#D97706";
+  if (min < -1) return "#059669";
+  return "#059669";
 }
 
 // Determine if a stop is "current" — train is between this stop and the next one
@@ -57,7 +57,7 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
   if (!train) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 8 }}>
-        <Train style={{ width: 28, height: 28, color: "#374151" }} />
+        <Train style={{ width: 28, height: 28, color: "#9CA3AF" }} />
         <p style={{ color: "#4B5563", fontSize: 11, fontFamily: "Inter, sans-serif", textAlign: "center" }}>
           Select a train on the map or list<br />to view its station timeline
         </p>
@@ -71,7 +71,7 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
   if (schedule.length === 0) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 8 }}>
-        <Clock style={{ width: 24, height: 24, color: "#374151" }} />
+        <Clock style={{ width: 24, height: 24, color: "#9CA3AF" }} />
         <p style={{ color: "#4B5563", fontSize: 11 }}>No schedule data for {train.train_id}</p>
       </div>
     );
@@ -90,7 +90,7 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
 
       {/* ── HEADER ── */}
-      <div style={{ padding: "8px 14px", borderBottom: "1px solid #1E2A45", flexShrink: 0 }}>
+      <div style={{ padding: "8px 14px", borderBottom: "1px solid #E2E5EB", flexShrink: 0 }}>
         {/* Train identity */}
         <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8 }}>
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: train.color, boxShadow: `0 0 6px ${train.color}`, flexShrink: 0 }} />
@@ -102,9 +102,9 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
           </span>
           <span style={{
             marginLeft: "auto", fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: 4,
-            color: train.delay_minutes > 2 ? "#F59E0B" : train.delay_minutes < -1 ? "#10B981" : "#10B981",
-            background: train.delay_minutes > 2 ? "rgba(245,158,11,0.12)" : "rgba(16,185,129,0.1)",
-            border: `1px solid ${train.delay_minutes > 2 ? "rgba(245,158,11,0.3)" : "rgba(16,185,129,0.25)"}`,
+            color: train.delay_minutes > 2 ? "#D97706" : train.delay_minutes < -1 ? "#059669" : "#059669",
+            background: train.delay_minutes > 2 ? "rgba(217,119,6,0.12)" : "rgba(5,150,105,0.1)",
+            border: `1px solid ${train.delay_minutes > 2 ? "rgba(217,119,6,0.3)" : "rgba(5,150,105,0.25)"}`,
           }}>
             {train.delay_minutes > 2 ? `+${train.delay_minutes.toFixed(1)}m LATE`
               : train.delay_minutes < -1 ? `${train.delay_minutes.toFixed(1)}m EARLY`
@@ -118,15 +118,15 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
             <span style={{ fontSize: 9, color: "#6B7280", fontFamily: "Inter, sans-serif" }}>
               Route Progress
             </span>
-            <span style={{ fontSize: 9, color: "#9CA3AF", fontFamily: "JetBrains Mono, monospace" }}>
-              {pastCount} done · <span style={{ color: "#00E5FF" }}>at stop {currentIdx + 1}</span> · {remainCount} ahead
+            <span style={{ fontSize: 9, color: "#6B7280", fontFamily: "JetBrains Mono, monospace" }}>
+              {pastCount} done · <span style={{ color: "#0891B2" }}>at stop {currentIdx + 1}</span> · {remainCount} ahead
             </span>
           </div>
 
           {/* Station dots progress track */}
           <div style={{ position: "relative", height: 20, display: "flex", alignItems: "center" }}>
             {/* Base track line */}
-            <div style={{ position: "absolute", left: 0, right: 0, height: 2, background: "#1E2A45", borderRadius: 1 }} />
+            <div style={{ position: "absolute", left: 0, right: 0, height: 2, background: "#E2E5EB", borderRadius: 1 }} />
             {/* Filled progress */}
             <div style={{
               position: "absolute", left: 0, height: 2,
@@ -155,10 +155,10 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
                     height: isCurrent ? 10 : 6,
                     borderRadius: "50%",
                     background: isPast ? train.color
-                      : isCurrent ? "#00E5FF"
-                      : "#374151",
-                    border: isCurrent ? "2px solid #00E5FF" : isPast ? "none" : "1px solid #4B5563",
-                    boxShadow: isCurrent ? "0 0 8px rgba(0,229,255,0.7)" : "none",
+                      : isCurrent ? "#0891B2"
+                      : "#9CA3AF",
+                    border: isCurrent ? "2px solid #0891B2" : isPast ? "none" : "1px solid #4B5563",
+                    boxShadow: isCurrent ? "0 0 8px rgba(8,145,178,0.7)" : "none",
                     transition: "all 0.3s ease",
                     animation: isCurrent ? "glowPulse 2s ease-in-out infinite" : "none",
                   }} />
@@ -181,10 +181,10 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
         {/* Stats row */}
         <div style={{ display: "flex", gap: 14, marginTop: 2 }}>
           {[
-            { label: "TOTAL",   value: totalStops,     color: "#E5E7EB" },
-            { label: "DONE",    value: pastCount,      color: "#10B981" },
+            { label: "TOTAL",   value: totalStops,     color: "#0F172A" },
+            { label: "DONE",    value: pastCount,      color: "#059669" },
             { label: "AHEAD",   value: remainCount,    color: "#6B7280" },
-            { label: "DELAYED", value: delayedCount,   color: delayedCount > 0 ? "#F59E0B" : "#10B981" },
+            { label: "DELAYED", value: delayedCount,   color: delayedCount > 0 ? "#D97706" : "#059669" },
           ].map(s => (
             <div key={s.label}>
               <div style={{ fontSize: 7.5, color: "#4B5563", letterSpacing: "0.5px", textTransform: "uppercase" }}>{s.label}</div>
@@ -206,8 +206,8 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
           const delay     = stop.delay_minutes ?? 0;
           const name      = stationNames[stop.station_id] || stop.station_id;
 
-          const rowBg = isCurrent ? "rgba(0,229,255,0.05)"
-            : isPast   ? "rgba(16,185,129,0.03)"
+          const rowBg = isCurrent ? "rgba(8,145,178,0.05)"
+            : isPast   ? "rgba(5,150,105,0.03)"
             : "transparent";
 
           return (
@@ -218,23 +218,23 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 16, flexShrink: 0, paddingTop: 2 }}>
                 {/* Dot */}
                 {hasActual ? (
-                  <CheckCircle2 style={{ width: 13, height: 13, color: "#10B981", flexShrink: 0 }} />
+                  <CheckCircle2 style={{ width: 13, height: 13, color: "#059669", flexShrink: 0 }} />
                 ) : isCurrent ? (
                   <div style={{
                     width: 13, height: 13, borderRadius: "50%",
-                    border: "2px solid #00E5FF",
-                    background: "rgba(0,229,255,0.2)",
+                    border: "2px solid #0891B2",
+                    background: "rgba(8,145,178,0.2)",
                     animation: "glowPulse 2s ease-in-out infinite",
                     flexShrink: 0,
                   }} />
                 ) : (
-                  <Circle style={{ width: 13, height: 13, color: isFuture ? "#374151" : "#6B7280", flexShrink: 0 }} />
+                  <Circle style={{ width: 13, height: 13, color: isFuture ? "#9CA3AF" : "#6B7280", flexShrink: 0 }} />
                 )}
                 {/* Line to next */}
                 {i < totalStops - 1 && (
                   <div style={{
                     width: 1.5, flex: 1, minHeight: 12, marginTop: 3,
-                    background: isPast ? train.color + "60" : "#1E2A45",
+                    background: isPast ? train.color + "60" : "#E2E5EB",
                     borderRadius: 1,
                   }} />
                 )}
@@ -244,24 +244,24 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
               <div style={{ flex: 1, minWidth: 0 }}>
                 {/* Station name row */}
                 <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3 }}>
-                  <MapPin style={{ width: 9, height: 9, color: isCurrent ? "#00E5FF" : isPast ? "#6B7280" : "#8B5CF6", flexShrink: 0 }} />
+                  <MapPin style={{ width: 9, height: 9, color: isCurrent ? "#0891B2" : isPast ? "#6B7280" : "#7C3AED", flexShrink: 0 }} />
                   <span style={{
                     fontSize: 11,
                     fontFamily: "JetBrains Mono, monospace",
                     fontWeight: isCurrent ? 700 : isPast ? 400 : 500,
-                    color: isCurrent ? "#00E5FF" : isPast ? "#6B7280" : "#E5E7EB",
+                    color: isCurrent ? "#0891B2" : isPast ? "#6B7280" : "#0F172A",
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     flex: 1,
                   }}>
                     {name}
                   </span>
                   {isCurrent && (
-                    <span style={{ fontSize: 8, color: "#00E5FF", background: "rgba(0,229,255,0.12)", border: "1px solid rgba(0,229,255,0.3)", borderRadius: 3, padding: "1px 4px", flexShrink: 0 }}>
+                    <span style={{ fontSize: 8, color: "#0891B2", background: "rgba(8,145,178,0.12)", border: "1px solid rgba(8,145,178,0.3)", borderRadius: 3, padding: "1px 4px", flexShrink: 0 }}>
                       ▶ NEXT
                     </span>
                   )}
                   {stop.platform_preference && (
-                    <span style={{ fontSize: 8, color: "#8B5CF6", flexShrink: 0 }}>
+                    <span style={{ fontSize: 8, color: "#7C3AED", flexShrink: 0 }}>
                       P{stop.platform_preference}
                     </span>
                   )}
@@ -271,12 +271,12 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
                   {/* Scheduled */}
                   <div>
-                    <div style={{ fontSize: 8, color: "#374151", marginBottom: 1, letterSpacing: "0.3px", textTransform: "uppercase" }}>Scheduled</div>
-                    <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: isPast && hasActual ? "#4B5563" : "#9CA3AF" }}>
+                    <div style={{ fontSize: 8, color: "#9CA3AF", marginBottom: 1, letterSpacing: "0.3px", textTransform: "uppercase" }}>Scheduled</div>
+                    <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: isPast && hasActual ? "#4B5563" : "#6B7280" }}>
                       {stop.scheduled_arrival}
                     </span>
-                    <span style={{ color: "#374151", fontSize: 9, margin: "0 3px" }}>–</span>
-                    <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: isPast && hasActual ? "#4B5563" : "#9CA3AF" }}>
+                    <span style={{ color: "#9CA3AF", fontSize: 9, margin: "0 3px" }}>–</span>
+                    <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: isPast && hasActual ? "#4B5563" : "#6B7280" }}>
                       {stop.scheduled_departure}
                     </span>
                   </div>
@@ -284,13 +284,13 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
                   {/* Actual */}
                   {hasActual && (
                     <div>
-                      <div style={{ fontSize: 8, color: "#374151", marginBottom: 1, letterSpacing: "0.3px", textTransform: "uppercase" }}>Actual</div>
+                      <div style={{ fontSize: 8, color: "#9CA3AF", marginBottom: 1, letterSpacing: "0.3px", textTransform: "uppercase" }}>Actual</div>
                       <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: delayColor(delay), fontWeight: 600 }}>
                         {stop.actual_arrival}
                       </span>
                       {stop.actual_departure && (
                         <>
-                          <span style={{ color: "#374151", fontSize: 9, margin: "0 3px" }}>–</span>
+                          <span style={{ color: "#9CA3AF", fontSize: 9, margin: "0 3px" }}>–</span>
                           <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10, color: delayColor(delay), fontWeight: 600 }}>
                             {stop.actual_departure}
                           </span>
@@ -308,12 +308,12 @@ export default function StationTimeline({ train, stationNames, simTime }: Statio
                           +{delay.toFixed(0)}m
                         </span>
                       ) : delay < -1 ? (
-                        <span style={{ display: "flex", alignItems: "center", gap: 2, fontSize: 9, fontWeight: 700, color: "#10B981", background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 4, padding: "1px 5px" }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 2, fontSize: 9, fontWeight: 700, color: "#059669", background: "rgba(5,150,105,0.1)", border: "1px solid rgba(5,150,105,0.3)", borderRadius: 4, padding: "1px 5px" }}>
                           <TrendingDown style={{ width: 8, height: 8 }} />
                           {delay.toFixed(0)}m
                         </span>
                       ) : (
-                        <span style={{ fontSize: 9, color: "#10B981", background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)", borderRadius: 4, padding: "1px 5px" }}>
+                        <span style={{ fontSize: 9, color: "#059669", background: "rgba(5,150,105,0.08)", border: "1px solid rgba(5,150,105,0.2)", borderRadius: 4, padding: "1px 5px" }}>
                           ✓
                         </span>
                       )}

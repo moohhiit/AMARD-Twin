@@ -28,7 +28,7 @@ function ServerWakeupOverlay({ stage }: { stage: WakeupStage }) {
   return (
     <div style={{
       position: "fixed", inset: 0, zIndex: 9999,
-      backgroundColor: "rgba(7, 10, 20, 0.97)",
+      backgroundColor: "rgba(255, 255, 255, 0.97)",
       display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
       fontFamily: "Inter, sans-serif",
@@ -42,13 +42,13 @@ function ServerWakeupOverlay({ stage }: { stage: WakeupStage }) {
       {/* Spinner ring */}
       <div style={{
         width: 56, height: 56, borderRadius: "50%",
-        border: "3px solid #1E2A45",
-        borderTop: "3px solid #3B82F6",
+        border: "3px solid #E2E5EB",
+        borderTop: "3px solid #2563EB",
         animation: "wakeup-spin 0.9s linear infinite",
         marginBottom: 28,
       }} />
 
-      <h2 style={{ color: "#E5E7EB", fontSize: 22, fontWeight: 700, margin: 0 }}>{title}</h2>
+      <h2 style={{ color: "#0F172A", fontSize: 22, fontWeight: 700, margin: 0 }}>{title}</h2>
       <p  style={{ color: "#6B7280", fontSize: 14, marginTop: 8 }}>{sub}</p>
 
       {/* Pulsing dots */}
@@ -56,7 +56,7 @@ function ServerWakeupOverlay({ stage }: { stage: WakeupStage }) {
         {[0, 1, 2].map(i => (
           <div key={i} style={{
             width: 8, height: 8, borderRadius: "50%",
-            backgroundColor: "#3B82F6",
+            backgroundColor: "#2563EB",
             animation: `wakeup-dot 1.2s ${i * 0.2}s ease-in-out infinite`,
           }} />
         ))}
@@ -177,10 +177,10 @@ const TRACK_DEFAULTS: TrackDef[] = [
 ];
 
 const TRAIN_COLORS: Record<string, string> = {
-  "101":"#3B82F6","102":"#00E5FF","103":"#F472B6","104":"#F59E0B","105":"#10B981",
-  "106":"#8B5CF6","107":"#EF4444","108":"#06B6D4","109":"#EC4899","110":"#84CC16",
-  "111":"#F97316","112":"#A855F7","113":"#14B8A6","114":"#FB923C","115":"#7C3AED",
-  "116":"#0EA5E9","117":"#D946EF","118":"#BE185D","119":"#FBBF24","120":"#34D399",
+  "101":"#2563EB","102":"#0891B2","103":"#DB2777","104":"#D97706","105":"#059669",
+  "106":"#7C3AED","107":"#DC2626","108":"#0D9488","109":"#C026D3","110":"#65A30D",
+  "111":"#EA580C","112":"#9333EA","113":"#0F766E","114":"#C2410C","115":"#4F46E5",
+  "116":"#0284C7","117":"#A21CAF","118":"#BE123C","119":"#CA8A04","120":"#16A34A",
 };
 
 // ─── INTERFACES ───────────────────────────────────────────────────────────────
@@ -326,7 +326,7 @@ export default function App() {
             current_segment:   data.current_segment,
             next_station:      data.next_station,
             distance_to_next_km: data.distance_to_next_km ?? 0,
-            color:             TRAIN_COLORS[data.train_id] || "#3B82F6",
+            color:             TRAIN_COLORS[data.train_id] || "#2563EB",
             route:             existing?.route ?? [],
             on_loop_line:      data.on_loop_line ?? false,
             braking_distance_km: data.braking_distance_km ?? 0,
@@ -491,7 +491,7 @@ export default function App() {
                   on_loop_line:      t.on_loop_line,
                   route:             t.route,
                   braking_distance_km: t.braking_distance_km,
-                  color:             TRAIN_COLORS[t.train_id] || "#3B82F6",
+                  color:             TRAIN_COLORS[t.train_id] || "#2563EB",
                   schedule:          t.schedule,
                   next_scheduled_stop: t.next_scheduled_stop,
                   current_segment:   prev[t.train_id]?.current_segment || "",
@@ -572,7 +572,7 @@ export default function App() {
     <>
     {/* Wakeup overlay — sits above everything, auto-dismisses when engine is ready */}
     <ServerWakeupOverlay stage={wakeupStage} />
-    <div className="h-screen w-screen flex flex-col" style={{ backgroundColor: "#0B0F19" }}>
+    <div className="h-screen w-screen flex flex-col" style={{ backgroundColor: "#FFFFFF" }}>
       <Header connected={connected} simTime={simTime} simSpeed={simSpeed} />
       <div className="flex flex-1 overflow-hidden">
         <LeftControlPanel
@@ -629,17 +629,17 @@ export default function App() {
         {/* ── TRAIN SCHEDULE PANEL (right sidebar) ── */}
         {showSchedulePanel && (
           <div style={{
-            width: 420, borderLeft: "1px solid #1E2A45",
-            backgroundColor: "#0D1421", display: "flex", flexDirection: "column",
+            width: 420, borderLeft: "1px solid #E2E5EB",
+            backgroundColor: "#F7F8FA", display: "flex", flexDirection: "column",
             overflow: "hidden", flexShrink: 0,
           }}>
             {/* Panel header */}
             <div style={{
               display: "flex", alignItems: "center", justifyContent: "space-between",
-              padding: "0 14px", height: 40, borderBottom: "1px solid #1E2A45",
-              backgroundColor: "#0B0F19", flexShrink: 0,
+              padding: "0 14px", height: 40, borderBottom: "1px solid #E2E5EB",
+              backgroundColor: "#FFFFFF", flexShrink: 0,
             }}>
-              <span style={{ color: "#E5E7EB", fontSize: 12, fontWeight: 600, fontFamily: "Inter, sans-serif" }}>
+              <span style={{ color: "#0F172A", fontSize: 12, fontWeight: 600, fontFamily: "Inter, sans-serif" }}>
                 🚉 Train Schedule
               </span>
               <button
@@ -667,7 +667,7 @@ export default function App() {
             onClick={() => setShowSchedulePanel(true)}
             style={{
               position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)",
-              backgroundColor: "#0D1421", border: "1px solid #1E2A45",
+              backgroundColor: "#F7F8FA", border: "1px solid #E2E5EB",
               borderRight: "none", borderRadius: "6px 0 0 6px",
               color: "#6B7280", fontSize: 10, padding: "12px 6px",
               cursor: "pointer", writingMode: "vertical-rl", letterSpacing: "0.5px",
