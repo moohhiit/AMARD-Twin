@@ -9,5 +9,5 @@ export function createScenario(segmentId: string, newStatus: string) {
   return forecastEngine.runScenario(trains, tracks, {
     segment_id: segmentId,
     status: newStatus,
-  });
+  }, 8);
 }
