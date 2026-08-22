@@ -159,7 +159,10 @@ function advanceOneMinute(train: EngineTrain, tracksById: Map<string, TrackSegme
 function checkDistances(trains: EngineTrain[], etaMinutes: number): ProjectedConflict[] {
   const bySegment = new Map<string, EngineTrain[]>();
   for (const train of trains) {
-    if (train.status === "ARRIVED") continue;
+    // WAITING trains are held at a station (often at 0% progress), not
+    // occupying the track segment. Including them creates false conflicts
+    // when multiple departures share the same origin segment.
+    if (train.status === "ARRIVED" || train.status === "WAITING") continue;
     const key = `${train.position.from_node}|${train.position.to_node}`;
     const group = bySegment.get(key) ?? [];
     group.push(train);
