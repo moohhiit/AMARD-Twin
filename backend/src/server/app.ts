@@ -19,6 +19,8 @@ import routeRoutes from "./routes/routes";
 import simulationRoutes from "./routes/simulation";
 import dashboardRoutes from "./routes/dashboard";
 import predictionRoutes from "./routes/predictions";
+import scenarioRoutes from "./routes/scenario";
+import maintenanceRoutes from "./routes/maintenance";
 
 const app = express();
 const httpServer = createServer(app);
@@ -35,9 +37,11 @@ app.use("/api/v1/trains", trainRoutes);
 app.use("/api/v1/tracks", trackRoutes);
 app.use("/api/v1/stations", stationRoutes);
 app.use("/api/v1/routes", routeRoutes);
+app.use("/api/v1/simulation/scenario", scenarioRoutes);
 app.use("/api/v1/simulation", simulationRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/predictions", predictionRoutes);
+app.use("/api/v1/maintenance", maintenanceRoutes);
 
 // Health check — frontend polls this to know server is awake
 app.get("/health", (_req, res) => {
