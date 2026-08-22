@@ -3,6 +3,15 @@ import * as trainService from "../services/trainService";
 
 const router = Router();
 
+router.post("/", async (req, res, next) => {
+  try {
+    const train = await trainService.createTrain(req.body);
+    res.status(201).json(train);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/", async (_req, res, next) => {
   try {
     const trains = await trainService.getAllTrains();
@@ -68,6 +77,15 @@ router.patch("/:id/speed", async (req, res, next) => {
 router.patch("/:id/status", async (req, res, next) => {
   try {
     const result = await trainService.updateTrainStatus(req.params.id, req.body.status);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const result = await trainService.deleteTrain(req.params.id);
     res.json(result);
   } catch (err) {
     next(err);

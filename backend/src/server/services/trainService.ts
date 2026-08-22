@@ -3,6 +3,14 @@ import { TrainEventModel } from "../models/mongo/TrainEvent";
 import { simulator } from "../engine/simulator";
 import logger from "../utils/logger";
 
+export async function createTrain(data: Record<string, unknown>) {
+  return TrainModel.create(data);
+}
+
+export async function deleteTrain(trainId: string) {
+  return TrainModel.deleteOne({ train_id: trainId });
+}
+
 export async function getAllTrains() {
   const trains = await TrainModel.find().lean();
   const simTrains = simulator.getTrains();
